@@ -1348,6 +1348,8 @@ Tawan`,
       kind: "match",
       label: "เอกสาร 2 / Document 2",
       title: "Mr. Wichai's Second Statement — What Does the Evidence Say?",
+      storyEn: "Then, you see another paper. It is a report by Mr. Wichai. The date is January 24, 1998. Something looks different.",
+      storyTh: "แล้วคุณก็เห็นกระดาษอีกแผ่น เป็นรายงานของครูวิชัย ลงวันที่ 24 มกราคม 1998 มีบางอย่างดูแปลกไป",
       instructionTh: "อ่านคำให้การฉบับที่สองของครูวิชัย แล้วเลือกว่าแต่ละข้อมูลนั้น ยืนยันแล้ว (CONFIRMED) อาจเป็นจริง (POSSIBLE) หรือไม่ได้กล่าวถึง (NOT STATED)",
       instructionEn: "Read Mr. Wichai's second statement, then decide if each clue is CONFIRMED, POSSIBLE, or NOT STATED.",
       table: {

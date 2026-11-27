@@ -1857,7 +1857,7 @@ const MUSIC_SCREENS = ["screen-campfire", "screen-library", "screen-ep3-intro", 
 // "Back" is available on every screen from right after the game's intro
 // cinematic onward (screen-leaderboard has its own dedicated back button —
 // see item 3 — so it's left out here).
-const BACK_ENABLED_SCREENS = ["screen-avatar", "screen-placement", "screen-choose-level", "screen-campfire",
+const BACK_ENABLED_SCREENS = ["screen-avatar", "screen-placement", "screen-choose-level", "screen-episode-select", "screen-campfire",
   "screen-rollcall", "screen-unlock", "screen-library", "screen-ep2-outro",
   "screen-ep3-intro", "screen-ep4-intro", "screen-ep4-outro", "screen-ep5-intro", "screen-ep5-outro",
   "screen-ending"];
@@ -1936,6 +1936,7 @@ function goTo(screenId, opts){
   if(EPISODE_OUTRO_SCREEN_IDS.includes(screenId)) renderStoryScreen(screenId);
   if(screenId === "screen-placement") startPlacementTest();
   if(screenId === "screen-choose-level") renderChooseLevelScreen();
+  if(screenId === "screen-episode-select") renderEpisodeSelectScreen();
   if(screenId === "screen-ending"){ renderEndingScreen(); sendResearchDataIfConsented(); saveProgressToSupabase(); }
   if(screenId === "screen-levelup") startLevelUpSequence();
   if(screenId === "screen-leaderboard") renderLeaderboardScreen();
@@ -3908,11 +3909,17 @@ function onLoggedIn(user){
   // login, signup, or a restored session on page load), move the player
   // past it into the game. loadProgressFromSupabase() may still redirect
   // further (into a resumed episode) once its async lookup resolves.
+  // Supabase re-fires this callback (TOKEN_REFRESHED, and a re-checked
+  // session on tab/window focus) long after the real login — not just on an
+  // actual sign-in. Only the first resolution of this page load should pull
+  // saved progress and show the "welcome back" dialog; every later firing
+  // must be a no-op, or it would yank a mid-session player back to their
+  // last checkpoint and pop the dialog over whatever they were doing.
   if(!hasEnteredGameAfterLogin){
     hasEnteredGameAfterLogin = true;
     goTo("screen-title");
+    loadProgressFromSupabase();
   }
-  loadProgressFromSupabase();
 }
 
 function onLoggedOut(){
@@ -4156,11 +4163,22 @@ function loadProgressFromSupabase(){
         statusText = `${savedEpisodeTitle} — ${st.label}: ${st.title}`;
       }
 
+      // How many episodes of THIS tier the player has actually reached —
+      // the episode picker only ever offers these, never ones not yet
+      // played. data.episode (pre-increment) is the right ceiling in both
+      // cases: mid-episode, they've reached that episode; finished, they've
+      // reached it too (replaying it is fine, just not EP.N+1 which they
+      // haven't started).
+      const reachedEpisodeCeiling = data.episode || 1;
+
       showResumeDialog(statusText, () => {
         currentTier = resumeTier;
         currentEpisode = resumeEpisode;
         pendingResume = resumePending;
         goTo(resumeTargetScreen);
+      }, () => {
+        currentTier = resumeTier;
+        openEpisodeSelect(reachedEpisodeCeiling);
       });
     });
 }
@@ -4168,10 +4186,10 @@ function loadProgressFromSupabase(){
 // Friendly "welcome back" checkpoint shown right after login when a saved
 // session is found — replaces the old plain window.confirm() popup, which
 // couldn't be styled and read as a generic browser alert rather than part of
-// the game. onResume runs only if the player chooses to continue; choosing
-// "เริ่มภารกิจใหม่" just closes the dialog and leaves them on screen-title,
-// same as the old confirm()'s Cancel path.
-function showResumeDialog(statusText, onResume){
+// the game. onResume runs if the player chooses to continue; onRestart runs
+// if they choose "เริ่มภารกิจใหม่" — which opens the episode picker (see
+// openEpisodeSelect) rather than forcing them all the way back to EP.1.
+function showResumeDialog(statusText, onResume, onRestart){
   const uname = (currentUser && ((currentUser.user_metadata && currentUser.user_metadata.username) || (currentUser.email || "").split("@")[0])) || "นักผจญภัย";
   const overlay = document.getElementById("resume-dialog-overlay");
   const textEl = document.getElementById("resume-dialog-text");
@@ -4192,7 +4210,48 @@ function showResumeDialog(statusText, onResume){
     restartBtn.onclick = null;
   };
   resumeBtn.onclick = () => { cleanup(); onResume(); };
-  restartBtn.onclick = () => { cleanup(); };
+  restartBtn.onclick = () => { cleanup(); if(onRestart) onRestart(); };
+}
+
+// ---------------- Episode picker (replayable episodes only) ----------------
+// Reached via the "welcome back" dialog's "เริ่มภารกิจใหม่" button. Only
+// offers episodes 1..episodeSelectCeiling of the CURRENT tier — episodes the
+// player has actually reached — never ones they haven't started yet.
+let episodeSelectCeiling = 1;
+
+function openEpisodeSelect(ceiling){
+  episodeSelectCeiling = Math.max(1, ceiling || 1);
+  goTo("screen-episode-select");
+}
+
+function renderEpisodeSelectScreen(){
+  const grid = document.getElementById("episode-select-grid");
+  if(!grid) return;
+  const items = [];
+  for(let ep = 1; ep <= episodeSelectCeiling; ep++){
+    const title = EPISODE_TITLES[ep] || `Episode ${ep}`;
+    items.push(`
+      <button class="tier-card" onclick="startReplayEpisode(${ep})">
+        <span class="tier-level">EP.${String(ep).padStart(2, "0")}</span>
+        <span class="tier-name">${escapeHtml(title)}</span>
+      </button>
+    `);
+  }
+  grid.innerHTML = items.join("");
+}
+
+// Starts a fresh run of one specific already-reached episode, keeping the
+// player's tier, pets, and moon shards — only this run's score/stage state
+// resets, same fields restartGame() clears for a full EP.1 restart.
+function startReplayEpisode(epNum){
+  stageIndex = 0; questionIndex = 0;
+  missionScore = 0; totalGoldCoins = 0;
+  hintUsedMap = {}; readingSupportUsed = {}; checkpointPassed = {};
+  scoreSaved = false; lastSavedEntry = null; currentRunId = null;
+  episodeScores = {};
+  currentEpisode = epNum;
+  if(epNum === 1) goTo("screen-campfire");
+  else goTo(EPISODE_INTRO_SCREEN[epNum] || "screen-campfire");
 }
 
 // ---------------- Click-to-enlarge image lightbox ----------------

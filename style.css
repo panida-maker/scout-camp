@@ -393,6 +393,14 @@ html,body{margin:0;padding:0;height:100%;background:radial-gradient(ellipse at 5
 .avatar-emoji{font-size:2.1rem;}
 .avatar-name{font-size:.72rem;color:#9fb0c0;}
 
+/* Persistent "where am I" badge — tier + episode, shown above the score bar
+   and unchanged while flipping through documents within the same episode.
+   Deliberately bolder/brighter than the score pill so it reads first. */
+.mission-level-badge{display:block;background:linear-gradient(135deg, rgba(255,123,61,.22), rgba(232,194,103,.16));
+  border:1px solid rgba(255,123,61,.55);color:var(--ember);font-weight:800;font-size:.82rem;
+  letter-spacing:.5px;padding:7px 14px;border-radius:10px;margin-bottom:12px;
+  text-shadow:0 1px 2px rgba(0,0,0,.3);}
+
 /* Score bar + hints */
 .score-bar{display:inline-block;align-self:flex-start;background:rgba(232,194,103,.12);
   border:1px solid rgba(232,194,103,.4);color:var(--accent);font-weight:800;font-size:.8rem;

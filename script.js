@@ -3156,6 +3156,7 @@ function reviewStage(idx){
   reviewingStageIndex = idx;
   const stage = mission.stages[idx];
   const body = document.getElementById("mission-body");
+  updateMissionLevelBadge();
   document.getElementById("mission-progress").textContent =
     `${stage.label} (${idx + 1}/${mission.stages.length}) — ย้อนดู / Review`;
   body.innerHTML = `
@@ -3174,10 +3175,21 @@ function reviewStage(idx){
   if(backBtn) backBtn.onclick = exitStageReview;
 }
 
+// "ระดับ A1 · EP.01" — stays the same across every document in the episode,
+// so it only needs setting once per stage render rather than tracked as
+// separate state. Zero-padded episode number, per Panida's request.
+function updateMissionLevelBadge(){
+  const badge = document.getElementById("mission-level-badge");
+  if(!badge) return;
+  const epNum = String(currentEpisode).padStart(2, "0");
+  badge.textContent = `ระดับ ${currentTier} · EP.${epNum}`;
+}
+
 // ---------- MULTI-STAGE mission (all tiers / both episodes) ----------
 function renderStage(){
   const mission = currentMission;
   const stage = mission.stages[stageIndex];
+  updateMissionLevelBadge();
   document.getElementById("mission-progress").textContent =
     `${stage.label} (${stageIndex + 1}/${mission.stages.length})`;
 

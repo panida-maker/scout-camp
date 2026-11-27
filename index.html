@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Night of the Scout Camp — Demo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="fog"></div>
+<div class="stars"></div>
+
+<audio id="bg-music" src="audio/bg-ambient.mp3" loop preload="auto"></audio>
+<audio id="narration-audio" preload="auto"></audio>
+
+<!-- Logged-in indicator only — the login form itself now lives on its own
+     mandatory screen-login screen below, not in this floating bar. -->
+<div class="auth-bar" id="auth-bar">
+  <div class="auth-bar-logged-in" id="auth-bar-logged-in" style="display:none;">
+    <span class="auth-email" id="auth-user-email"></span>
+    <button class="auth-bar-btn" onclick="openSessionSummaryBeforeLogout()">ออกจากระบบ</button>
+  </div>
+</div>
+
+<!-- Global back button — shown on every screen from right after the intro
+     cinematic onward (see BACK_ENABLED_SCREENS in script.js) -->
+<button class="global-back-btn" id="global-back-btn" style="display:none;" onclick="goBack()">← ย้อนกลับ / BACK</button>
+<!-- Always-reachable "My Pets" button — lets a player pop open their pet
+     collection at any time to show a friend what they've got, from wherever
+     they currently are in the game. -->
+<button class="pet-shop-float-btn" id="pet-shop-float-btn" style="display:none;" onclick="openPetShopFromAnywhere()">🐾 สัตว์เลี้ยงของฉัน</button>
+
+<div id="app">
+
+  <!-- LOGIN (mandatory — first screen in the flow, game background visible behind it) -->
+  <section class="screen active" id="screen-login">
+    <div class="moon"></div>
+    <h1 class="title-th">คืนค่ายลูกเสือ</h1>
+    <h2 class="title-en">The Night of the Scout Camp</h2>
+    <p class="subtitle">เข้าสู่ระบบก่อนเริ่มเล่น / Log in to start playing</p>
+    <div class="consent-box auth-login-box">
+      <div class="consent-field">
+        <label for="auth-username-input">ชื่อผู้ใช้ / Username</label>
+        <input type="text" id="auth-username-input" placeholder="ตั้งชื่อผู้ใช้ของคุณ" autocomplete="username" maxlength="20">
+      </div>
+      <div class="consent-field">
+        <label for="auth-password-input">รหัสผ่าน / Password</label>
+        <input type="password" id="auth-password-input" placeholder="อย่างน้อย 6 ตัวอักษร" autocomplete="current-password" maxlength="72">
+      </div>
+      <p class="consent-error" id="auth-login-status"></p>
+      <div class="consent-actions">
+        <button class="btn-primary" onclick="loginOrSignUp()">เข้าสู่ระบบ / สมัครสมาชิก</button>
+      </div>
+      <p class="hint">ยังไม่มีบัญชี? พิมพ์ชื่อผู้ใช้และรหัสผ่านใหม่แล้วกดปุ่มด้านบนได้เลย — ระบบจะสมัครให้อัตโนมัติ</p>
+    </div>
+  </section>
+
+  <!-- SESSION SUMMARY (shown when the player taps "ออกจากระบบ" — a friendly
+       recap-and-confirm checkpoint before they actually sign out, so leaving
+       feels like a good night's pause in the story instead of the screen just
+       yanking them back to a login form) -->
+  <section class="screen" id="screen-session-summary">
+    <div class="moon moon-end"></div>
+    <h1 class="title-th">คืนค่ายลูกเสือ</h1>
+    <h2 class="title-en">The Night of the Scout Camp</h2>
+    <p class="subtitle">🏕️ พักกองไฟชั่วคราวนะ, ลูกเสือ <span id="session-summary-username">นักผจญภัย</span> — ระบบบันทึกความคืบหน้าของคุณไว้เรียบร้อยแล้ว</p>
+
+    <div class="consent-box session-summary-box">
+      <div class="session-summary-section-title">📍 บันทึกการเดินทางล่าสุด <span class="en">Session Summary</span></div>
+      <ul class="session-summary-list">
+        <li>ขั้นปัจจุบัน: <b id="session-summary-stage">—</b></li>
+        <li>คะแนนในภารกิจนี้: <b id="session-summary-score">0</b> / 100
+          <span class="session-summary-score-delta" id="session-summary-gold"></span>
+        </li>
+        <li class="session-summary-progress-row">
+          ความคืบหน้า:
+          <div class="session-progress-track"><div class="session-progress-fill" id="session-summary-progress-fill"></div></div>
+          <span id="session-summary-progress-pct">0%</span>
+        </li>
+      </ul>
+
+      <div class="session-summary-section-title">🚀 เป้าหมายถัดไป <span class="en">Next Destination</span></div>
+      <p class="session-summary-next" id="session-summary-next">—</p>
+
+      <div class="session-summary-section-title">💬 ก่อนแยกย้าย</div>
+      <div class="session-summary-bubble" id="session-summary-message"></div>
+    </div>
+
+    <button class="btn-primary" onclick="confirmLogoutNow()">🔄 กลับไปหน้าเข้าสู่ระบบ / สลับผู้เล่น</button>
+    <button class="btn-secondary" style="margin-top:10px;" onclick="cancelLogout()">↺ กลับเข้าสู่ระบบเดิมอีกครั้ง</button>
+  </section>
+
+  <!-- TITLE SCREEN -->
+  <section class="screen" id="screen-title">
+    <div class="moon"></div>
+    <h1 class="title-th">คืนค่ายลูกเสือ</h1>
+    <h2 class="title-en">The Night of the Scout Camp</h2>
+    <p class="subtitle">School Urban Legend — Reading Adventure Demo</p>
+    <button class="btn-primary" onclick="goTo('screen-consent')">เริ่มเกม / START</button>
+    <p class="hint">Demo เวอร์ชันทดสอบ — ครอบคลุม Episode 1</p>
+  </section>
+
+  <!-- PLAYER PROFILE (quick setup before playing — plain login flow, no consent form) -->
+  <section class="screen" id="screen-consent">
+    <h2 class="section-title">ก่อนเริ่มเล่น<br><span class="en">Before You Start</span></h2>
+    <div class="consent-box">
+      <div class="consent-field">
+        <label for="consent-nickname">ชื่อเล่น หรือรหัสนักเรียน / Nickname or student code</label>
+        <input type="text" id="consent-nickname" placeholder="เช่น P007 หรือ น้องฟ้า">
+      </div>
+      <div class="consent-field">
+        <label for="consent-grade-level">ช่วงชั้น / School level</label>
+        <select id="consent-grade-level">
+          <option value="" disabled selected>-- เลือกช่วงชั้น / Select --</option>
+          <option value="lower_secondary">มัธยมศึกษาตอนต้น (ม.1-3) / Lower Secondary</option>
+          <option value="upper_secondary">มัธยมศึกษาตอนปลาย (ม.4-6) / Upper Secondary</option>
+          <option value="university">ระดับมหาวิทยาลัย / University</option>
+        </select>
+      </div>
+
+      <p class="consent-error" id="consent-error"></p>
+
+      <div class="consent-actions">
+        <button class="btn-primary" onclick="submitProfile()">เริ่มเล่น / START</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTRO CINEMATIC -->
+  <section class="screen" id="screen-intro-video">
+    <div class="video-wrap">
+      <video id="intro-video" src="video/intro.mp4" playsinline preload="auto"></video>
+    </div>
+    <button class="btn-skip" onclick="skipIntroVideo()">ข้าม / SKIP ▶</button>
+  </section>
+
+  <!-- AVATAR SELECT (independent of CEFR tier) -->
+  <section class="screen" id="screen-avatar">
+    <h2 class="section-title">เลือกอวตารของคุณ<br><span class="en">Choose Your Avatar</span></h2>
+    <p class="section-desc">เลือกได้อิสระตามใจชอบ ไม่เกี่ยวกับระดับภาษาที่จะได้รับ</p>
+    <div class="avatar-grid" id="avatar-grid"></div>
+    <button class="btn-primary" id="avatar-next-btn" disabled onclick="goTo('screen-placement')">ถัดไป / NEXT</button>
+  </section>
+
+  <!-- CEFR PLACEMENT TEST -->
+  <section class="screen" id="screen-placement">
+    <h2 class="section-title">แบบทดสอบวัดระดับก่อนเข้าค่าย<br><span class="en">Placement Test</span></h2>
+    <p class="section-desc">ตอบคำถามให้ดีที่สุด ระบบจะจัดหมู่ลูกเสือให้ตรงกับระดับภาษาอังกฤษของคุณ</p>
+    <div class="mission-panel placement-panel">
+      <div class="quiz-progress" id="placement-progress"></div>
+      <div class="mission-question" id="placement-q"></div>
+      <div class="mission-choices" id="placement-choices"></div>
+    </div>
+    <p class="skip-link" onclick="goTo('screen-choose-level')">ข้ามแบบทดสอบ (สำหรับอาจารย์ทดสอบระบบ)</p>
+  </section>
+
+  <!-- TEACHER: CHOOSE LEVEL MANUALLY (skips the placement test) -->
+  <section class="screen" id="screen-choose-level">
+    <h2 class="section-title">เลือกระดับเอง<br><span class="en">Choose a Level</span></h2>
+    <p class="section-desc">สำหรับอาจารย์ทดสอบระบบ — ข้ามแบบทดสอบวัดระดับและเลือกเล่นระดับที่ต้องการได้โดยตรง</p>
+    <div class="tier-grid" id="choose-level-grid"></div>
+  </section>
+
+  <!-- PLACEMENT RESULT -->
+  <section class="screen" id="screen-placement-result">
+    <div class="moon"></div>
+    <h2 class="section-title">ผลการวัดระดับ<br><span class="en">Your Result</span></h2>
+    <div class="result-card">
+      <span class="tier-name" id="result-name"></span>
+      <span class="tier-level" id="result-level"></span>
+      <span class="tier-desc" id="result-desc"></span>
+    </div>
+    <p class="section-desc" id="result-score"></p>
+    <button class="btn-primary" id="result-continue">เข้าค่าย / ENTER CAMP</button>
+  </section>
+
+  <!-- SCENE: CAMPFIRE -->
+  <section class="screen" id="screen-campfire">
+    <div class="scene-art art-ep1-campfire">
+      <img src="images/ep1-campfire-title.jpg" class="ep1-campfire-bg-img" alt="">
+      <div class="ember-glow"></div>
+      <div class="distant-figure"></div>
+      <div class="dust-motes">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+    <div class="dialogue-box">
+      <p class="episode-title">EP.1 <span class="en">The Extra Voice</span></p>
+      <button class="btn-voice" onclick="playSceneVoice('screen-campfire')">🔊 Play Voice</button>
+      <div class="story-passages" id="story-passages-screen-campfire"></div>
+      <div class="scene-next-area" id="next-area-screen-campfire"></div>
+    </div>
+  </section>
+
+  <!-- SCENE: INVESTIGATION / READING MISSIONS -->
+  <section class="screen" id="screen-rollcall">
+    <div class="scene-art art-rollcall">
+      <div class="lantern-light"></div>
+    </div>
+    <div class="dialogue-box">
+      <button class="btn-voice" onclick="playSceneVoice('screen-rollcall')">🔊 Play Voice</button>
+      <div class="story-passages" id="story-passages-screen-rollcall"></div>
+      <div class="mission-panel">
+        <div class="score-bar">💰 <span id="mission-score-val">0</span> / 100</div>
+        <div id="mission-progress" class="mission-progress"></div>
+        <div id="mission-body"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE: SUPPLY ROOM / UNLOCK -->
+  <section class="screen" id="screen-unlock">
+    <div class="scene-art art-ep1-unlock">
+      <img src="images/ep1-unlock-title.jpg" class="ep1-unlock-bg-img" alt="">
+      <div class="flashlight-flicker ep1-unlock-beam"></div>
+      <div class="unlock-glow"></div>
+      <video id="unlock-chom-video" class="unlock-video" src="video/uncle-chom-notebook.mp4" playsinline preload="metadata" style="display:none;"></video>
+    </div>
+    <div class="dialogue-box">
+      <button class="btn-voice" onclick="playSceneVoice('screen-unlock')">🔊 Play Voice</button>
+      <p class="unlock-banner">🔓 UNLOCKED</p>
+      <div class="story-passages" id="story-passages-screen-unlock"></div>
+      <div class="reward-item" id="unlock-reward-item">📓 Received: Mission Notebook</div>
+      <p class="unlock-score-line">คุณสืบสวนภารกิจคืนนี้ได้ <span id="unlock-score-val">0</span> / 100 คะแนน = 💰 <span id="unlock-gold-val">0</span> เหรียญทอง</p>
+      <p class="unlock-shard-line" id="unlock-shard-line"></p>
+      <div class="scene-next-area" id="next-area-screen-unlock"></div>
+    </div>
+  </section>
+
+  <!-- SCENE: EP2 STORY — THE LIBRARY -->
+  <section class="screen" id="screen-library">
+    <div class="scene-art art-ep2-library">
+      <img src="images/ep2-library-title.jpg" class="ep2-library-bg-img" alt="">
+      <div class="lantern-light"></div>
+      <div class="dust-motes">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+    <div class="dialogue-box">
+      <p class="episode-title">EP.2 <span class="en">The Scratched Name</span></p>
+      <button class="btn-voice" onclick="playSceneVoice('screen-library')">🔊 Play Voice</button>
+      <div class="story-passages" id="story-passages-screen-library"></div>
+      <div class="scene-next-area" id="next-area-screen-library"></div>
+    </div>
+  </section>
+
+  <!-- SCENE: EP2 OUTRO — "...PRESENT." -->
+  <section class="screen" id="screen-ep2-outro">
+    <div class="scene-art art-ep2-outro">
+      <img src="images/ep2-outro-title.jpg" class="ep2-outro-bg-img" alt="">
+      <div class="shadow-pulse ep2-outro-shadow"></div>
+      <div class="lantern-light ep2-outro-lantern"></div>
+      <div class="dust-motes">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+    <div class="dialogue-box">
+      <button class="btn-voice" onclick="playSceneVoice('screen-ep2-outro')">🔊 Play Voice</button>
+      <div class="story-passages" id="story-passages-screen-ep2-outro"></div>
+      <div class="scene-next-area" id="next-area-screen-ep2-outro"></div>
+    </div>
+  </section>
+
+  <!-- SCENE: EP3 STORY — THREE WHISTLES -->
+  <section class="screen" id="screen-ep3-intro">
+    <div class="scene-art art-ep3">
+      <img src="images/ep3-title.jpg" class="ep3-bg-img" alt="">
+      <div class="flashlight-flicker"></div>
+      <div class="shadow-pulse"></div>
+      <div class="dust-motes">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+    <div class="dialogue-box">
+      <p class="episode-title">EP.3 <span class="en">Three Whistles</span></p>
+      <button class="btn-voice" onclick="playSceneVoice('screen-ep3-intro')">🔊 Play Voice</button>
+      <div class="story-passages" id="story-passages-screen-ep3-intro"></div>
+      <div class="scene-next-area" id="next-area-screen-ep3-intro"></div>
+    </div>
+  </section>
+
+  <!-- SCENE: EP4 STORY — THE WITNESS -->
+  <section class="screen" id="screen-ep4-intro">
+    <div class="scene-art art-ep4">
+      <img src="images/ep4-title.jpg" class="ep4-bg-img" alt="">
+      <div class="lightning-flash"></div>
+      <div class="flashlight-flicker ep4-beam"></div>
+      <div class="dust-motes">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+    <div class="dialogue-box">
+      <p class="episode-title">EP.4 <span class="en">The Witness</span></p>
+      <button class="btn-voice" onclick="playSceneVoice('screen-ep4-intro')">🔊 Play Voice</button>
+      <div class="story-passages" id="story-passages-screen-ep4-intro"></div>
+      <div class="scene-next-area" id="next-area-screen-ep4-intro"></div>
+    </div>
+  </section>
+
+  <!-- SCENE: EP4 OUTRO — "TAE IS GONE!" -->
+  <section class="screen" id="screen-ep4-outro">
+    <div class="scene-art art-ep4-outro">
+      <img src="images/ep4-outro-title.jpg" class="ep4-outro-bg-img" alt="">
+      <div class="flashlight-flicker ep4-outro-beam"></div>
+      <div class="shadow-pulse ep4-outro-shadow"></div>
+      <div class="dust-motes">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+    <div class="dialogue-box">
+      <button class="btn-voice" onclick="playSceneVoice('screen-ep4-outro')">🔊 Play Voice</button>
+      <div class="story-passages" id="story-passages-screen-ep4-outro"></div>
+      <div class="scene-next-area" id="next-area-screen-ep4-outro"></div>
+    </div>
+  </section>
+
+  <!-- SCENE: EP5 STORY — THE BELL TOWER -->
+  <section class="screen" id="screen-ep5-intro">
+    <div class="scene-art art-ep5">
+      <img src="images/ep5-title.jpg" class="ep5-bg-img" alt="">
+      <div class="bell-sway"></div>
+      <div class="shadow-pulse ep5-shadow"></div>
+      <div class="flashlight-flicker ep5-beam"></div>
+      <div class="dust-motes">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+    <div class="dialogue-box">
+      <p class="episode-title">EP.5 <span class="en">The Bell Tower</span></p>
+      <button class="btn-voice" onclick="playSceneVoice('screen-ep5-intro')">🔊 Play Voice</button>
+      <div class="story-passages" id="story-passages-screen-ep5-intro"></div>
+      <div class="scene-next-area" id="next-area-screen-ep5-intro"></div>
+    </div>
+  </section>
+
+  <!-- SCENE: EP5 OUTRO — "YOU MUST STOP HIM!" -->
+  <section class="screen" id="screen-ep5-outro">
+    <div class="scene-art art-ep5-outro">
+      <img src="images/ep5-outro-title.jpg" class="ep5-outro-bg-img" alt="">
+      <div class="bell-sway ep5-outro-bell"></div>
+      <div class="dawn-glow"></div>
+    </div>
+    <div class="dialogue-box">
+      <button class="btn-voice" onclick="playSceneVoice('screen-ep5-outro')">🔊 Play Voice</button>
+      <div class="story-passages" id="story-passages-screen-ep5-outro"></div>
+      <div class="scene-next-area" id="next-area-screen-ep5-outro"></div>
+    </div>
+  </section>
+
+  <!-- SCENE: EP5 FINAL CHALLENGE — word-guess puzzle (target: WHISTLE) -->
+  <section class="screen" id="screen-ep5-challenge">
+    <div class="scene-art art-ep5-outro">
+      <img src="images/ep5-outro-title.jpg" class="ep5-outro-bg-img" alt="">
+      <div class="dawn-glow"></div>
+    </div>
+    <div class="dialogue-box">
+      <div class="mission-panel wordguess-panel">
+        <div class="mission-label">📋 ไขคำปริศนาสุดท้าย / FINAL WORD PUZZLE</div>
+        <p class="mission-instruction-en" id="wg-instruction">Guess the letters to reveal the word. Mr. Wichai used this every night at camp.</p>
+        <div class="wg-flashlight-row">
+          <span class="wg-flashlight-icon">🔦</span>
+          <div class="wg-battery-bar" id="wg-battery-bar"></div>
+        </div>
+        <div class="wg-clue" id="wg-clue"></div>
+        <div class="wg-word-row" id="wg-word-row"></div>
+        <div class="wg-keyboard" id="wg-keyboard"></div>
+        <div class="mission-feedback" id="wg-feedback"></div>
+      </div>
+      <div class="scene-next-area" id="next-area-screen-ep5-challenge"></div>
+    </div>
+  </section>
+
+  <!-- ENDING / TEASER -->
+  <section class="screen" id="screen-ending">
+    <div class="moon moon-end"></div>
+    <h2 class="section-title" id="ending-heading">จบ Episode 1<br><span class="en">End of Episode 1</span></h2>
+    <button class="btn-voice" onclick="playSceneVoice('screen-ending')">🔊 Play Voice</button>
+    <div class="ending-card">
+      <p class="ending-title" id="ending-title"></p>
+      <div class="story-passages" id="story-passages-screen-ending"></div>
+    </div>
+    <div class="gold-summary">
+      <p>💰 เหรียญทองที่ได้ตอนนี้: <span id="ending-gold"></span> / 100</p>
+      <p class="exchange-note">อัตราแลก: เหรียญทองสะสม 10 เหรียญ = 1 คะแนนเก็บในห้องเรียน — ครูเป็นผู้ดำเนินการแลกให้เท่านั้น</p>
+    </div>
+    <div class="ep2-reward-badge" id="ep2-reward-badge" style="display:none;">
+      <div class="ep2-badge-icon">🕵️‍♂️🎖️</div>
+      <p class="ep2-badge-title">ได้รับ: เหรียญนักสืบ<br><span class="en">Investigator Badge Unlocked!</span></p>
+      <p class="ep2-badge-desc">คุณไขปริศนาของ Episode 2 ได้สำเร็จ เก็บเหรียญนี้ไว้เป็นหลักฐาน — ภารกิจต่อไปจะมาเร็ว ๆ นี้</p>
+    </div>
+    <p class="teaser" id="ending-teaser">Episode 2: The Scratched Name — เร็ว ๆ นี้ / Coming soon</p>
+
+    <div class="leaderboard-save" id="leaderboard-save-box">
+      <input type="text" id="nickname-input" maxlength="16" placeholder="ตั้งชื่อเล่นผู้เล่น (ไม่ต้องใช้ชื่อจริง)">
+      <button class="btn-primary small" onclick="saveToLeaderboard()">บันทึกคะแนน / SAVE SCORE</button>
+    </div>
+    <div class="course-complete-banner" id="course-complete-banner" style="display:none;">🎉 ผ่านทุกระดับแล้ว! 🎉</div>
+    <button class="btn-primary" id="ending-continue-ep2-btn" style="display:none;" onclick="continueToNextEpisode()">ไปต่อ EP.2 / CONTINUE TO EP.2 →</button>
+    <button class="btn-primary" id="ending-levelup-btn" style="display:none;" onclick="goTo('screen-levelup')">เลื่อนระดับ / LEVEL UP → เล่น <span id="levelup-next-tier"></span> ต่อเลย</button>
+    <button class="btn-primary" id="ending-boss-btn" style="display:none;" onclick="goTo('screen-boss-select')">⚔️ ปราบบอสก่อนขึ้นระดับ / BOSS BATTLE →</button>
+    <button class="btn-primary" onclick="openPetShopFromAnywhere()">🌙 ร้านสัตว์เลี้ยง / PET SHOP</button>
+    <button class="btn-primary" onclick="goTo('screen-leaderboard')">ดู Leaderboard</button>
+    <button class="btn-primary" onclick="restartGame()">เล่นอีกครั้ง / PLAY AGAIN</button>
+  </section>
+
+  <!-- PET GACHA SHOP — spend Moon Shards (a separate, permanent currency
+       earned per finished episode) on a random pet. Pets carry a boss-fight
+       skill that is entirely separate from the 5 episode "magic items". -->
+  <section class="screen" id="screen-pet-gacha">
+    <div class="moon" style="width:56px;height:56px;margin-bottom:8px;"></div>
+    <h2 class="section-title">ร้านลับใต้แสงจันทร์<br><span class="en">Moonlit Pet Shop</span></h2>
+    <p class="section-desc">ใช้เศษแสงจันทร์ที่เก็บสะสมได้จากทุกภารกิจ สุ่มเปิดกล่องเพื่อรับสัตว์เลี้ยงคู่ใจ — แต่ละตัวมีสกิลพิเศษใช้ได้ตอนปราบบอสเท่านั้น (คนละอย่างกับของวิเศษที่เก็บได้ในแต่ละ Episode)</p>
+
+    <div class="shard-balance" id="shard-balance">🌙 เศษแสงจันทร์: <span id="shard-balance-val">0</span></div>
+
+    <button class="btn-primary" id="gacha-pull-btn" onclick="pullPetGacha()">🎁 สุ่มเปิดกล่อง (ใช้ <span id="gacha-cost-label">20</span> 🌙)</button>
+    <p class="section-desc" id="gacha-afford-note" style="display:none;color:var(--danger);">เศษแสงจันทร์ไม่พอ — เล่นภารกิจต่อเพื่อเก็บเพิ่มนะ!</p>
+
+    <div class="gacha-reveal" id="gacha-reveal" style="display:none;"></div>
+
+    <h3 class="section-title" style="font-size:1rem;margin-top:18px;">คอลเลกชันของคุณ<br><span class="en" style="font-size:.75rem;">Your Collection</span></h3>
+    <div class="pet-grid" id="pet-collection-grid"></div>
+
+    <button class="btn-secondary" onclick="closePetShop()">← กลับ / BACK</button>
+  </section>
+
+  <!-- BOSS BATTLE: PICK 3 OF 5 ITEMS -->
+  <section class="screen" id="screen-boss-select">
+    <h2 class="section-title">เลือกของวิเศษ 3 ชิ้น<br><span class="en">Choose 3 Items</span></h2>
+    <p class="section-desc">เลือกของวิเศษที่เก็บมาจากแต่ละ Episode 3 ใน 5 ชิ้น เพื่อพกไปสู้กับด่านปราบบอส</p>
+    <div class="tier-grid" id="boss-select-grid"></div>
+
+    <h3 class="section-title" style="font-size:.95rem;margin-top:16px;">สัตว์เลี้ยงคู่ใจ (ไม่บังคับ)<br><span class="en" style="font-size:.72rem;">Companion Pet (optional)</span></h3>
+    <p class="section-desc" id="boss-no-pet-note" style="display:none;">ยังไม่มีสัตว์เลี้ยง — ไปสุ่มที่ร้านสัตว์เลี้ยงได้ที่หน้าสรุปจบตอน</p>
+    <div class="pet-grid" id="boss-pet-select-grid"></div>
+
+    <button class="btn-primary" id="boss-select-confirm-btn" disabled onclick="confirmBossItems()">เลือกของวิเศษ 3 ชิ้น (0/3) / Pick 3 items (0/3)</button>
+  </section>
+
+  <!-- BOSS BATTLE: THE FIGHT -->
+  <section class="screen" id="screen-boss-fight">
+    <div class="dialogue-box">
+      <p class="unlock-banner">⚔️ BOSS BATTLE</p>
+      <p class="boss-hearts" id="boss-hearts"></p>
+      <div class="boss-item-bar" id="boss-item-bar"></div>
+      <div class="boss-pet-bar" id="boss-pet-bar"></div>
+      <p class="pet-info-banner" id="boss-pet-info" style="display:none;"></p>
+      <div class="mission-panel">
+        <div id="boss-body"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOSS BATTLE: VICTORY -->
+  <section class="screen" id="screen-boss-victory">
+    <h2 class="section-title">ปราบบอสสำเร็จ!<br><span class="en">Boss Defeated!</span></h2>
+    <p class="section-desc">คุณรวบรวมความรู้จากทุก Episode และผ่านด่านสุดท้ายก่อนขึ้นระดับใหม่ได้แล้ว</p>
+    <button class="btn-primary" onclick="goTo('screen-levelup')">เลื่อนระดับ / LEVEL UP →</button>
+    <button class="btn-primary" onclick="goTo('screen-ending')">กลับไปหน้าสรุป / BACK TO SUMMARY</button>
+  </section>
+
+  <!-- BOSS BATTLE: DEFEAT -->
+  <section class="screen" id="screen-boss-defeat">
+    <h2 class="section-title">หัวใจหมดแล้ว...<br><span class="en">Out of Hearts...</span></h2>
+    <p class="section-desc">ไม่เป็นไร ลองเลือกของวิเศษใหม่แล้วสู้อีกครั้งได้เลย</p>
+    <button class="btn-primary" onclick="goTo('screen-boss-select')">ลองอีกครั้ง / TRY AGAIN</button>
+    <button class="btn-primary" onclick="goTo('screen-ending')">กลับไปหน้าสรุป / BACK TO SUMMARY</button>
+  </section>
+
+  <!-- LEVEL-UP CELEBRATION (shown instead of jumping straight to the next tier) -->
+  <section class="screen" id="screen-levelup">
+    <div class="levelup-card">
+      <div class="levelup-step" id="levelup-step-1">
+        <h2 class="section-title" id="levelup-tier-complete-heading"></h2>
+        <p class="levelup-score" id="levelup-score-summary"></p>
+        <button class="btn-primary" onclick="advanceLevelUpStep()">ต่อไป / Next →</button>
+      </div>
+      <div class="levelup-step" id="levelup-step-2" style="display:none;">
+        <div class="levelup-mentor-portrait">👨‍🏫</div>
+        <p class="levelup-mentor-name">Mr. Wichai</p>
+        <p class="levelup-mentor-quote" id="levelup-mentor-quote-en"></p>
+        <p class="levelup-mentor-quote-th" id="levelup-mentor-quote-th"></p>
+        <button class="btn-primary" onclick="advanceLevelUpStep()">ต่อไป / Next →</button>
+      </div>
+      <div class="levelup-step" id="levelup-step-3" style="display:none;">
+        <div class="levelup-badge" id="levelup-badge-icon">🎖️</div>
+        <h2 class="section-title" id="levelup-unlock-heading"></h2>
+        <p class="levelup-badge-desc" id="levelup-badge-desc"></p>
+        <button class="btn-primary" id="levelup-start-btn" onclick="levelUpToNextTier()">เริ่มภารกิจระดับใหม่ / Start New Mission →</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="fireworks-layer" id="fireworks-layer"></div>
+  <audio id="cheer-audio" src="audio/course-complete-cheer.mp3" preload="none"></audio>
+
+  <!-- LEADERBOARD -->
+  <section class="screen" id="screen-leaderboard">
+    <h2 class="section-title">กระดานผู้เล่น<br><span class="en">Leaderboard</span></h2>
+    <p class="section-desc">แสดงอันดับด้วยชื่อเล่น/อวตารเท่านั้น (Top 10 + อันดับของคุณ)</p>
+    <div id="leaderboard-list" class="leaderboard-list"></div>
+    <div class="leaderboard-actions">
+      <button class="btn-secondary" onclick="goTo('screen-ending')">← กลับ / BACK</button>
+      <button class="btn-primary" onclick="openPetShopFromAnywhere()">🐾 สัตว์เลี้ยงของฉัน</button>
+      <button class="btn-primary" onclick="restartGame()">เล่นอีกครั้ง / PLAY AGAIN</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- "Welcome back" dialog — shown right after login when a saved session is
+     found, replacing the old plain browser confirm() popup. -->
+<div class="resume-dialog-overlay" id="resume-dialog-overlay">
+  <div class="resume-dialog-card">
+    <div class="moon" style="width:48px;height:48px;margin-bottom:10px;"></div>
+    <p class="resume-dialog-text" id="resume-dialog-text"></p>
+    <div class="resume-dialog-actions">
+      <button class="btn-primary" id="resume-dialog-resume-btn">เล่นต่อจากเดิม</button>
+      <button class="btn-secondary" id="resume-dialog-restart-btn">เริ่มภารกิจใหม่</button>
+    </div>
+  </div>
+</div>
+
+<!-- Click-to-enlarge overlay for mission/document images (desktop mainly —
+     mobile can already pinch-zoom, this just adds a click/tap option there too). -->
+<div class="image-lightbox" id="image-lightbox" onclick="closeImageLightbox()">
+  <button class="image-lightbox-close" onclick="closeImageLightbox(event)" aria-label="ปิด">✕</button>
+  <img id="image-lightbox-img" src="" alt="">
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

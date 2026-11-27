@@ -1198,6 +1198,10 @@ const EP4_A1_MISSION = {
       instructionTh: "อ่านประโยคแต่ละข้อ แล้วจับคู่กับภาพที่ตรงกัน",
       instructionEn: "Read each sentence, then match it to the correct picture.",
       image: "images/ep4-witness-pictures.jpg",
+      table: {
+        caption: "WITNESS STATEMENT — Mr. Wichai Jai-aree — January 25, 1998",
+        note: "I was a teacher at the scout camp on January 24, 1998. That night, I checked the students with the other teachers. We checked them one by one. Everyone was there. At the campfire, Mr. Tawan Meesuk did something wrong. A teacher told him off in front of the other students. Tawan was angry. He did not talk to anyone. At about 2:30 AM, I saw smoke near the old building. I told the other teachers. I asked them to check the students again. I went to the back door, but it was locked. I could not open it. I heard the school bell. I thought someone rang it because of the fire. I did not see who rang it. Tawan was not with the other students. I think he left the camp because he was angry. Maybe he left before the fire started. I do not think he was in the old building during the fire. The teachers called for help. We took the other students to a safe place. We did our best to help them. We looked for Tawan, but he was gone. Maybe he left the camp alone. No one saw him again."
+      },
       hideRulesList: true,
       listCaption: "PICTURES",
       itemWordTh: "ภาพ",
@@ -1218,6 +1222,10 @@ const EP4_A1_MISSION = {
       title: "Mr. Wichai's Statement — Action and Motive",
       instructionTh: "อ่านคำให้การของครูวิชัย แล้วจับคู่การกระทำแต่ละข้อกับแรงจูงใจที่ตรงกัน",
       instructionEn: "Read Mr. Wichai's statement, then match each action (1-5) with the correct motive (A-E).",
+      table: {
+        caption: "WITNESS STATEMENT — Mr. Wichai Jai-aree — January 25, 1998",
+        note: "I was a teacher at the scout camp on January 24, 1998. That night, I checked the students with the other teachers. We checked them one by one. Everyone was there. At the campfire, Mr. Tawan Meesuk did something wrong. A teacher told him off in front of the other students. Tawan was angry. He did not talk to anyone. At about 2:30 AM, I saw smoke near the old building. I told the other teachers. I asked them to check the students again. I went to the back door, but it was locked. I could not open it. I heard the school bell. I thought someone rang it because of the fire. I did not see who rang it. Tawan was not with the other students. I think he left the camp because he was angry. Maybe he left before the fire started. I do not think he was in the old building during the fire. The teachers called for help. We took the other students to a safe place. We did our best to help them. We looked for Tawan, but he was gone. Maybe he left the camp alone. No one saw him again."
+      },
       hideRulesList: true,
       listCaption: "MOTIVES",
       itemWordTh: "แรงจูงใจ",
@@ -1244,6 +1252,16 @@ const EP4_A1_MISSION = {
       title: "Two Statements — Who Said It?",
       instructionTh: "อ่านคำให้การทั้งสองฉบับ (ครูวิชัย และ ชม) แล้วระบุว่าข้อความแต่ละข้อเป็นของใคร (บางข้อเป็นของทั้งสองคน)",
       instructionEn: "Read both statements (Mr. Wichai's and Chom's), then identify who each statement belongs to — some belong to both.",
+      tables: [
+        {
+          caption: "WITNESS STATEMENT — Mr. Wichai Jai-aree — January 25, 1998",
+          note: "I was a teacher at the scout camp on January 24, 1998. That night, I checked the students with the other teachers. We checked them one by one. Everyone was there. At the campfire, Mr. Tawan Meesuk did something wrong. A teacher told him off in front of the other students. Tawan was angry. He did not talk to anyone. At about 2:30 AM, I saw smoke near the old building. I told the other teachers. I asked them to check the students again. I went to the back door, but it was locked. I could not open it. I heard the school bell. I thought someone rang it because of the fire. I did not see who rang it. Tawan was not with the other students. I think he left the camp because he was angry. Maybe he left before the fire started. I do not think he was in the old building during the fire. The teachers called for help. We took the other students to a safe place. We did our best to help them. We looked for Tawan, but he was gone. Maybe he left the camp alone. No one saw him again."
+        },
+        {
+          caption: "STUDENT WITNESS STATEMENT — Chom — January 25, 1998",
+          note: "That night, some boys in my group played a bad joke on me. They locked me in an old room with papers. After some time, I smelled smoke. The room got hotter and hotter. I heard people shouting outside. They were very scared. I was very scared, too. I thought I was going to die. \"Help! Please help me!\" I shouted again and again. Then, I heard a voice. \"Chom! Can you hear me?\" It was Tawan! He heard me and came to help. Tawan took me along a secret way to the bell tower. He put a rope down to me. I took the rope and went down. Then Tawan rang the school bell three times. He wanted other people to hear the bell and come to help us. I waited and waited. I looked at my watch again and again. I waited and waited. I looked at my watch again and again. 02:47 AM. Finally, the scout leaders came to help us. Then, we heard a very loud noise. The floor of the bell tower fell down. I never forgot that night."
+        }
+      ],
       hideRulesList: true,
       listCaption: "WHO SAID IT",
       itemWordTh: "ผู้ให้ปากคำ",
@@ -3391,11 +3409,16 @@ function renderMatchStage(stage){
   // evidence) carry their reading passage in stage.table (caption + note),
   // the same shape used by quiz stages — render it here too, or the player
   // never sees the document and can't actually answer the situations below.
+  // A stage that compares TWO statements side by side (e.g. "who said it")
+  // instead uses stage.tables — an array of the same {caption, note} shape.
   const tableBlock = stage.table ? `
     <div class="doc-caption">${escapeHtml(stage.table.caption)}</div>
     ${stage.table.note ? `<div class="mission-text diary-text">${escapeHtml(stage.table.note)}</div>` : ""}
     ${stage.table.rows ? buildTableHtml(stage.table) : ""}
-  ` : "";
+  ` : (stage.tables ? stage.tables.map(t => `
+    <div class="doc-caption">${escapeHtml(t.caption)}</div>
+    ${t.note ? `<div class="mission-text diary-text">${escapeHtml(t.note)}</div>` : ""}
+  `).join("") : "");
   body.innerHTML = `
     ${stageHeader(stage, stageKey)}
     ${imageHtml}

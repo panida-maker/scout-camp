@@ -934,39 +934,12 @@ const STORY_SCREENS = {
   "screen-ep5-outro": {
     nextScreen: "screen-ep5-challenge",
     nextLabel: "NEXT",
+    // The DING DING DING / bell-tower confrontation scene now plays as
+    // Document 3's own storyEn/storyTh (it's the reference script's
+    // transition INTO "Finish the Words", not an ending after it) — this
+    // outro only needs the short bridge from finishing that puzzle into the
+    // WHISTLE challenge.
     passages: [
-      {
-        en: "DING! DING! DING! The school bell rings three times. You stop — you know this sound! You read about it in Mr. Wichai's statement. You run to the top of the bell tower. Tae and Mook go after you. Mr. Wichai is there.",
-        vocab: [{ word: "you know this sound", th: "คุณจำเสียงนี้ได้" }],
-        hint: "ใครตามคุณขึ้นไปบนหอระฆังด้วย?",
-        thai: "ดิ๊ง! ดิ๊ง! ดิ๊ง! ระฆังโรงเรียนดังสามครั้ง คุณหยุดชะงัก — คุณจำเสียงนี้ได้! คุณเคยอ่านเจอในคำให้การของครูวิชัย คุณวิ่งขึ้นไปบนยอดหอระฆัง แต๊กับมุกตามคุณขึ้นไปด้วย ครูวิชัยอยู่ที่นั่น"
-      },
-      {
-        en: "\"You found my board,\" Mr. Wichai says. \"Sir, did you make it?\" you ask. \"Yes. I put all the papers here. I want to tell everyone what really happened to Tawan.\"",
-        vocab: [{ word: "you found my board", th: "แกเจอบอร์ดของฉันแล้วสินะ" }],
-        hint: "ใครเป็นคนทำบอร์ดปริศนานั้น?",
-        thai: "\"แกเจอบอร์ดของฉันแล้วสินะ\" ครูวิชัยพูด \"ครูเป็นคนทำเหรอครับ?\" คุณถาม \"ใช่ ฉันเอาเอกสารทั้งหมดมาติดไว้ตรงนี้ ฉันอยากให้ทุกคนรู้ความจริงว่าเกิดอะไรขึ้นกับตะวัน\""
-      },
-      {
-        en: "\"But people say Tawan started the fire and ran away,\" Tae says. \"That's not true,\" Mr. Wichai says. \"Tawan saved Chom that night.\" \"Then, what happened to Tawan?\" Mook asks. Mr. Wichai is quiet for a moment.",
-        quote: true,
-        vocab: [{ word: "Tawan saved Chom that night", th: "ตะวันช่วยชมไว้คืนนั้น" }],
-        hint: "ครูวิชัยยืนยันว่าตะวันทำอะไรในคืนนั้นกันแน่?",
-        thai: "\"แต่คนเขาว่าตะวันเป็นคนจุดไฟแล้วหนีไปนะ\" แต๊พูด \"ไม่จริงเลย\" ครูวิชัยพูด \"ตะวันช่วยชมไว้ในคืนนั้นต่างหาก\" \"แล้วตะวันเป็นยังไงต่อคะ?\" มุกถาม ครูวิชัยเงียบไปครู่หนึ่ง"
-      },
-      {
-        en: "\"This year, I want everyone to know what really happened. When the third whistle sounds, I will answer it for the children. I will be the last scout in the line. Then it will all end.\"",
-        quote: true,
-        vocab: [{ word: "the last scout in the line", th: "ลูกเสือคนสุดท้ายในแถว" }],
-        hint: "ครูวิชัยตั้งใจจะทำอะไรเมื่อเสียงนกหวีดที่สามดังขึ้น?",
-        thai: "\"ปีนี้ ฉันอยากให้ทุกคนรู้ความจริง เมื่อเสียงนกหวีดที่สามดังขึ้น ฉันจะตอบรับแทนเด็ก ๆ ฉันจะเป็นลูกเสือคนสุดท้ายในแถว แล้วทุกอย่างก็จะจบลง\""
-      },
-      {
-        en: "02:55 AM. The shadow keeps counting in a low voice. Then, it stops. Slowly, the shadow turns to face you. \"Patrol Seven. One more.\" Mr. Wichai walks closer. You know what he is going to do. You must stop him!",
-        vocab: [{ word: "in a low voice", th: "ด้วยเสียงแผ่วเบา" }],
-        hint: "คุณต้องทำอะไรก่อนที่ครูวิชัยจะเดินมาถึง?",
-        thai: "ตีสองห้าสิบห้า เงานั้นยังคงนับด้วยเสียงแผ่วเบา แล้วก็หยุด เงาค่อยๆ หันมามองคุณ \"หมู่เจ็ด อีกคนเดียว\" ครูวิชัยเดินเข้ามาใกล้ คุณรู้ว่าเขากำลังจะทำอะไร คุณต้องหยุดเขาให้ได้!"
-      },
       {
         en: "Your flashlight shakes in your hand. This is the last puzzle of the night — solving it is the only way to stop him and bring Tae and Mook back.",
         vocab: [{ word: "the last puzzle", th: "ปริศนาสุดท้าย" }],
@@ -1374,6 +1347,8 @@ Tawan`,
       kind: "quiz",
       label: "เอกสาร 3 / Document 3",
       title: "Finish the Words",
+      storyEn: "DING! DING! DING! The school bell rings three times. You stop — you know this sound! You read about it in Mr. Wichai's statement. You run to the top of the bell tower. Tae and Mook go after you. Mr. Wichai is there. \"You found my board,\" he says. \"Sir, did you make it?\" you ask. \"Yes. I put all the papers here. I want to tell everyone what really happened to Tawan.\" \"But people say Tawan started the fire and ran away,\" Tae says. \"That's not true,\" Mr. Wichai says. \"Tawan saved Chom that night.\" \"Then, what happened to Tawan?\" Mook asks. Mr. Wichai is quiet for a moment. \"This year, I want everyone to know what really happened. When the third whistle sounds, I will answer it for the children. I will be the last scout in the line. Then it will all end.\" 02:55 AM. The shadow keeps counting in a low voice. Then it stops. Slowly, the shadow turns to face you. \"Patrol Seven. One more.\" Mr. Wichai walks closer. You know what he is going to do. You must stop him!",
+      storyTh: "ดิ๊ง! ดิ๊ง! ดิ๊ง! ระฆังโรงเรียนดังสามครั้ง คุณหยุดชะงัก — คุณจำเสียงนี้ได้! คุณเคยอ่านเจอในคำให้การของครูวิชัย คุณวิ่งขึ้นไปบนยอดหอระฆัง แต๊กับมุกตามคุณขึ้นไปด้วย ครูวิชัยอยู่ที่นั่น \"แกเจอบอร์ดของฉันแล้วสินะ\" ครูวิชัยพูด \"ครูเป็นคนทำเหรอครับ?\" คุณถาม \"ใช่ ฉันเอาเอกสารทั้งหมดมาติดไว้ตรงนี้ ฉันอยากให้ทุกคนรู้ความจริงว่าเกิดอะไรขึ้นกับตะวัน\" \"แต่คนเขาว่าตะวันเป็นคนจุดไฟแล้วหนีไปนะ\" แต๊พูด \"ไม่จริงเลย\" ครูวิชัยพูด \"ตะวันช่วยชมไว้ในคืนนั้นต่างหาก\" \"แล้วตะวันเป็นยังไงต่อคะ?\" มุกถาม ครูวิชัยเงียบไปครู่หนึ่ง \"ปีนี้ ฉันอยากให้ทุกคนรู้ความจริง เมื่อเสียงนกหวีดที่สามดังขึ้น ฉันจะตอบรับแทนเด็ก ๆ ฉันจะเป็นลูกเสือคนสุดท้ายในแถว แล้วทุกอย่างก็จะจบลง\" ตีสองห้าสิบห้า เงานั้นยังคงนับด้วยเสียงแผ่วเบา แล้วก็หยุด เงาค่อยๆ หันมามองคุณ \"หมู่เจ็ด อีกคนเดียว\" ครูวิชัยเดินเข้ามาใกล้ คุณรู้ว่าเขากำลังจะทำอะไร คุณต้องหยุดเขาให้ได้!",
       instructionTh: "ตัวอักษรที่หายไปในแต่ละคำกระจัดกระจายอยู่บนพื้น ลองเติมในใจแล้วเลือกคำที่ถูกต้อง",
       instructionEn: "The missing letters for each word are scattered on the floor. Work out each word, then choose the correct one.",
       image: "images/ep5-lettertiles.jpg",

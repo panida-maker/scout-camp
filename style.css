@@ -124,6 +124,7 @@ html,body{margin:0;padding:0;height:100%;background:radial-gradient(ellipse at 5
   padding:16px 10px;display:flex;flex-direction:column;gap:4px;cursor:pointer;color:var(--paper);
   transition:all .15s ease;font-family:inherit;text-align:center;}
 .tier-card:hover{background:rgba(255,123,61,.12);border-color:var(--ember);transform:translateY(-3px);}
+.tier-card.selected{background:rgba(255,123,61,.22);border-color:var(--ember);border-width:2px;box-shadow:0 0 0 2px var(--ember) inset;}
 .tier-name{font-weight:700;font-size:1rem;}
 .tier-level{color:var(--accent);font-weight:800;font-size:1.3rem;}
 .tier-desc{color:#9fb0c0;font-size:.72rem;}

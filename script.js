@@ -3699,11 +3699,6 @@ function renderEndingScreen(){
   const nextEpisodeTitle = EPISODE_TITLES[currentEpisode + 1] || `Episode ${currentEpisode + 1}`;
 
   if(headingEl) headingEl.innerHTML = `จบ ${EPISODE_TITLES[currentEpisode] || `Episode ${currentEpisode}`}<br><span class="en">End of ${EPISODE_TITLES[currentEpisode] || `Episode ${currentEpisode}`}</span>`;
-  if(teaserEl){
-    teaserEl.textContent = canContinueNext
-      ? `ตอนต่อไป: ${nextEpisodeTitle} — กดปุ่มด้านล่างเพื่อเล่นต่อได้เลย`
-      : `${nextEpisodeTitle} — เร็ว ๆ นี้ / Coming soon`;
-  }
   if(continueBtn){
     continueBtn.style.display = canContinueNext ? "inline-block" : "none";
     continueBtn.textContent = `ไปต่อ EP.${currentEpisode + 1} / CONTINUE TO EP.${currentEpisode + 1} →`;
@@ -3721,6 +3716,28 @@ function renderEndingScreen(){
   // level-up whenever the tier has all 5 episodes built — right now that's
   // A1 only. Tiers still stuck at EP2 keep the old direct-to-level-up flow.
   const bossReady = canLevelUp && builtCount === 5;
+
+  // The teaser line only ever used to say "next episode coming soon" once
+  // the tier's last built episode was done — wrong and confusing once
+  // there IS a real next step (boss battle, or a direct level-up for the
+  // tiers that don't have one): it must reflect whichever of those applies,
+  // falling back to "coming soon" only when none of them do (score too low
+  // to move on, or no next episode/tier exists at all).
+  if(teaserEl){
+    if(canContinueNext){
+      teaserEl.textContent = `ตอนต่อไป: ${nextEpisodeTitle} — กดปุ่มด้านล่างเพื่อเล่นต่อได้เลย`;
+    } else if(bossReady){
+      teaserEl.textContent = "ถึงเวลาปราบบอสก่อนขึ้นระดับแล้ว! กดปุ่มด้านล่างเพื่อเลือกของวิเศษ / Boss battle time — pick your items below!";
+    } else if(canLevelUp){
+      teaserEl.textContent = "พร้อมเลื่อนระดับแล้ว! กดปุ่มด้านล่างได้เลย / Ready to level up — tap the button below!";
+    } else if(isCourseComplete){
+      teaserEl.textContent = "";
+    } else if(finishedAllEpisodes){
+      teaserEl.textContent = `คะแนนเฉลี่ยยังไม่ถึงเกณฑ์เลื่อนระดับ (${TIER_LEVEL_UP_THRESHOLD[currentTier] ?? "-"}) ลองเล่นด่านที่ยังไม่แม่นซ้ำเพื่อเพิ่มคะแนนได้ / Average score hasn't hit the level-up bar yet — replay a weaker episode to raise it.`;
+    } else {
+      teaserEl.textContent = `${nextEpisodeTitle} — เร็ว ๆ นี้ / Coming soon`;
+    }
+  }
 
   const levelUpBtn = document.getElementById("ending-levelup-btn");
   const levelUpLabel = document.getElementById("levelup-next-tier");
@@ -4091,9 +4108,19 @@ function confirmLogoutNow(){
 
 // Called at natural checkpoints (finishing a mission, an episode, or a tier)
 // — not on every click, so it stays light.
+//
+// Saves are chained strictly in call order (see saveProgressQueue below):
+// without that, two saves fired close together — e.g. a mission sub-stage
+// autosave going out right as the player buys a pet in the shop — can reach
+// Supabase out of order over the network, and whichever one's write lands
+// LAST wins even if it was requested first. That silently reverted moon
+// shards and pets the player had just bought back to an older snapshot.
+// Now every save waits for the previous one's request to finish before its
+// own goes out, so the last save requested is always the last to land.
+let saveProgressQueue = Promise.resolve();
 function saveProgressToSupabase(){
   if(!sb || !currentUser) return;
-  sb.from("game_progress").upsert({
+  const payload = {
     user_id: currentUser.id,
     tier: currentTier,
     episode: currentEpisode,
@@ -4104,7 +4131,12 @@ function saveProgressToSupabase(){
     pets_owned: petsOwned,
     equipped_pet: equippedPet,
     updated_at: new Date().toISOString()
-  }).then(({ error }) => { if(error) console.warn("saveProgressToSupabase failed:", error); });
+  };
+  saveProgressQueue = saveProgressQueue
+    .catch(() => {}) // one failed save must not block every save queued after it
+    .then(() => sb.from("game_progress").upsert(payload))
+    .then(({ error }) => { if(error) console.warn("saveProgressToSupabase failed:", error); });
+  return saveProgressQueue;
 }
 
 // Called right after login — offers to resume from the last saved tier/episode.
@@ -4143,6 +4175,19 @@ function loadProgressFromSupabase(){
         // button flow — NOT straight into the next episode's mission stages.
         resumeEpisode = resumeEpisode + 1;
         resumeTargetScreen = nextIntroScreen;
+      } else if(episodeWasFinished){
+        // Finished the tier's LAST built episode — there's no next episode
+        // to send them to, so land back on the ending screen (which offers
+        // the boss battle / level-up) instead of falling into the
+        // mid-episode branch below, which would otherwise re-open the
+        // already-finished final stage as if it were still in progress.
+        // episodeScores only remembers the current page-load's run, so
+        // seed it with the already-correct saved average (gold_coins_total)
+        // instead of recomputing from a blank slate — renderEndingScreen()
+        // will just reproduce that same number.
+        resumeTargetScreen = "screen-ending";
+        missionScore = data.gold_coins_total || data.mission_score || 0;
+        episodeScores = { [resumeEpisode]: missionScore };
       } else if(typeof data.stage_index === "number" && data.stage_index > 0){
         // Mid-episode save (player quit partway through) — pick up at the
         // exact sub-stage and score they were on, instead of restarting

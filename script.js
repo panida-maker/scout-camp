@@ -3388,13 +3388,21 @@ function renderMatchStage(stage){
   // never sees the document and can't actually answer the situations below.
   // A stage that compares TWO statements side by side (e.g. "who said it")
   // instead uses stage.tables — an array of the same {caption, note} shape.
+  // The reference picture (stage.image) and this reading passage used to
+  // sit one tall block after another — a long statement pushed the picture
+  // (and the matching question below, which needs both) far out of view at
+  // the same time, so the player could never see the statement and the
+  // picture together without scrolling back and forth. Capping the
+  // passage's own height and letting it scroll internally (match-doc-text)
+  // keeps the whole document + picture within view together.
+  const docTextClass = stage.image ? "mission-text diary-text match-doc-text" : "mission-text diary-text";
   const tableBlock = stage.table ? `
     <div class="doc-caption">${escapeHtml(stage.table.caption)}</div>
-    ${stage.table.note ? `<div class="mission-text diary-text">${escapeHtml(stage.table.note)}</div>` : ""}
+    ${stage.table.note ? `<div class="${docTextClass}">${escapeHtml(stage.table.note)}</div>` : ""}
     ${stage.table.rows ? buildTableHtml(stage.table) : ""}
   ` : (stage.tables ? stage.tables.map(t => `
     <div class="doc-caption">${escapeHtml(t.caption)}</div>
-    ${t.note ? `<div class="mission-text diary-text">${escapeHtml(t.note)}</div>` : ""}
+    ${t.note ? `<div class="${docTextClass}">${escapeHtml(t.note)}</div>` : ""}
   `).join("") : "");
   body.innerHTML = `
     ${stageHeader(stage, stageKey)}

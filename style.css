@@ -282,6 +282,12 @@ html,body{margin:0;padding:0;height:100%;background:radial-gradient(ellipse at 5
 .mission-text.diary-text::before{
   content:"";position:absolute;top:0;bottom:0;left:16px;width:1px;background:rgba(179,57,57,.3);
 }
+/* Match stages that pair a reading passage with a reference picture (e.g.
+   EP4's witness statements): capping the passage's height and scrolling it
+   internally keeps the picture and the statement both within view instead
+   of a long passage pushing the picture off-screen by the time the player
+   reaches the matching question below. */
+.mission-text.diary-text.match-doc-text{max-height:260px;overflow-y:auto;}
 .mission-question{font-weight:700;margin-bottom:10px;font-size:.92rem;}
 .mission-choices{display:flex;flex-direction:column;gap:8px;}
 .choice-btn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:var(--paper);

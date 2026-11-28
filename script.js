@@ -4248,7 +4248,11 @@ function startReplayEpisode(epNum){
   missionScore = 0; totalGoldCoins = 0;
   hintUsedMap = {}; readingSupportUsed = {}; checkpointPassed = {};
   scoreSaved = false; lastSavedEntry = null; currentRunId = null;
-  episodeScores = {};
+  // Only clear this one episode's recorded score — the others (from the
+  // player's earlier full run) must survive so the tier-average used for
+  // the boss-battle/level-up threshold is still correct once they finish
+  // this replay and land back on the ending screen.
+  delete episodeScores[epNum];
   currentEpisode = epNum;
   if(epNum === 1) goTo("screen-campfire");
   else goTo(EPISODE_INTRO_SCREEN[epNum] || "screen-campfire");

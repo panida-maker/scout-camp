@@ -1583,7 +1583,7 @@ const EPISODE_UNLOCK_CONTENT = {
     })
   },
   3: {
-    reward: "🧰 Found: old scout camp equipment",
+    reward: "🧭 Found: a compass and whistle",
     passages: [
       {
         en: "The last blank clicks into place. CLUNK — the lock gives way, and the back door of Building 1 swings open. Through the gap, you see Mr. Wichai disappear down the hallway, an old folder under his arm.",

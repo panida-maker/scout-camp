@@ -610,6 +610,64 @@ html,body{margin:0;padding:0;height:100%;background:radial-gradient(ellipse at 5
   .pet-shop-float-btn{bottom:8px;left:8px;padding:7px 12px;font-size:.7rem;}
 }
 
+/* Floating "Vocabulary Vault" button — stacked directly above the pet-shop
+   button, same bottom-left corner, same reasoning (avoids hosting badges). */
+.vocab-vault-float-btn{
+  position:fixed;bottom:60px;left:14px;z-index:480;
+  display:inline-flex;align-items:center;gap:4px;
+  background:rgba(20,20,20,.7);border:1px solid rgba(232,194,103,.4);color:var(--accent);
+  padding:9px 16px;border-radius:30px;font-size:.78rem;font-weight:700;cursor:pointer;
+  backdrop-filter:blur(4px);transition:.15s;box-shadow:0 2px 10px rgba(0,0,0,.35);
+}
+.vocab-vault-float-btn:hover{border-color:var(--ember);color:var(--ember);transform:translateY(-2px);}
+.vocab-vault-count-badge{
+  display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;
+  padding:0 4px;border-radius:9px;background:var(--ember);color:#1a0e06;font-size:.65rem;font-weight:800;
+}
+@media (max-width:420px){
+  .vocab-vault-float-btn{bottom:50px;left:8px;padding:7px 12px;font-size:.7rem;}
+}
+
+/* Vocabulary Vault screen */
+.vocab-vault-tabs{display:flex;gap:8px;margin:6px 0 14px;width:100%;}
+.vocab-vault-tab{flex:1;background:rgba(255,255,255,.04);border:2px solid rgba(255,255,255,.12);
+  border-radius:12px;color:#cfd8e0;font-weight:700;font-size:.8rem;padding:9px 6px;cursor:pointer;transition:.15s;}
+.vocab-vault-tab.selected{background:rgba(255,123,61,.15);border-color:var(--ember);color:var(--ember);}
+.vocab-vault-list{display:flex;flex-direction:column;gap:8px;width:100%;margin-bottom:10px;}
+.vocab-vault-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;}
+.vocab-vault-row.mastered{opacity:.55;}
+.vocab-vault-row-main{font-size:.85rem;text-align:left;flex:1;}
+.vocab-vault-row-tags{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;}
+.vocab-tag{font-size:.63rem;padding:2px 7px;border-radius:9px;background:rgba(255,255,255,.08);color:#9fb0c0;}
+.vocab-tag-auto{background:rgba(179,57,57,.25);color:#ffb3b3;}
+.vocab-tag-manual{background:rgba(232,194,103,.2);color:var(--accent);}
+.vocab-vault-row-actions{display:flex;gap:6px;flex-shrink:0;}
+.vocab-mini-btn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:8px;
+  font-size:.95rem;padding:4px 8px;cursor:pointer;color:#e8eef3;}
+.vocab-mini-btn:hover{border-color:var(--ember);}
+
+/* Vocabulary save button inside the reading-passage Vocabulary panel */
+.vocab-item{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.vocab-save-btn{background:rgba(232,194,103,.15);border:1px solid rgba(232,194,103,.4);color:var(--accent);
+  border-radius:20px;padding:4px 10px;font-size:.68rem;font-weight:700;cursor:pointer;white-space:nowrap;}
+.vocab-save-btn:hover:not(:disabled){border-color:var(--ember);color:var(--ember);}
+.vocab-save-btn.saved,.vocab-save-btn:disabled{opacity:.6;cursor:default;}
+
+/* Flashcard flip */
+.vocab-flashcard{position:relative;width:100%;max-width:320px;height:160px;margin:12px auto;
+  perspective:1000px;cursor:pointer;}
+.vocab-flashcard-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:16px;border-radius:16px;backface-visibility:hidden;
+  transition:transform .5s;font-weight:700;font-size:1.15rem;}
+.vocab-flashcard-front{background:linear-gradient(180deg,rgba(255,123,61,.18),rgba(255,123,61,.06));
+  border:2px solid var(--ember);color:#fff;transform:rotateY(0deg);}
+.vocab-flashcard-back{background:linear-gradient(180deg,rgba(232,194,103,.2),rgba(232,194,103,.06));
+  border:2px solid var(--accent);color:#fff;transform:rotateY(180deg);}
+.vocab-flashcard.flipped .vocab-flashcard-front{transform:rotateY(-180deg);}
+.vocab-flashcard.flipped .vocab-flashcard-back{transform:rotateY(0deg);}
+.vocab-flash-nav{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap;}
+
 /* EP5 final word-guess puzzle (flashlight-battery themed, not a hangman
    figure) — see renderEp5ChallengeScreen() in script.js. */
 .wordguess-panel{text-align:center;}

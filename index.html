@@ -30,6 +30,11 @@
      collection at any time to show a friend what they've got, from wherever
      they currently are in the game. -->
 <button class="pet-shop-float-btn" id="pet-shop-float-btn" style="display:none;" onclick="openPetShopFromAnywhere()">🐾 สัตว์เลี้ยงของฉัน</button>
+<!-- Always-reachable "Vocabulary Vault" button — same idea as the pet shop
+     button above, lets a player save/review words from anywhere in-game. -->
+<button class="vocab-vault-float-btn" id="vocab-vault-float-btn" style="display:none;" onclick="openVocabVaultFromAnywhere()">
+  🎒 คลังคำศัพท์<span class="vocab-vault-count-badge" id="vocab-vault-count-badge" style="display:none;"></span>
+</button>
 
 <div id="app">
 
@@ -450,6 +455,22 @@
     <div class="pet-grid" id="pet-collection-grid"></div>
 
     <button class="btn-secondary" onclick="closePetShop()">← กลับ / BACK</button>
+  </section>
+
+  <!-- VOCABULARY VAULT — words the player saved (🎒 button on any
+       Vocabulary panel) or that were auto-flagged after a wrong answer -->
+  <section class="screen" id="screen-vocab-vault">
+    <h2 class="section-title">คลังคำศัพท์<br><span class="en">Vocabulary Vault</span></h2>
+    <p class="section-desc" id="vocab-vault-count">เก็บไว้แล้ว 0 คำ</p>
+
+    <div class="vocab-vault-tabs">
+      <button class="vocab-vault-tab selected" id="vocab-vault-tab-list" onclick="setVocabVaultMode('list')">📋 รายการ</button>
+      <button class="vocab-vault-tab" id="vocab-vault-tab-cards" onclick="setVocabVaultMode('flashcards')">🔄 Flashcard</button>
+    </div>
+
+    <div id="vocab-vault-body"></div>
+
+    <button class="btn-secondary" onclick="closeVocabVault()">← กลับ / BACK</button>
   </section>
 
   <!-- BOSS BATTLE: PICK 3 OF 5 ITEMS -->

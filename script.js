@@ -2042,6 +2042,8 @@ function goTo(screenId, opts){
   if(backBtn) backBtn.style.display = BACK_ENABLED_SCREENS.includes(screenId) ? "inline-flex" : "none";
   const petShopBtn = document.getElementById("pet-shop-float-btn");
   if(petShopBtn) petShopBtn.style.display = PET_SHOP_BUTTON_SCREENS.includes(screenId) ? "inline-flex" : "none";
+  const vocabVaultBtn = document.getElementById("vocab-vault-float-btn");
+  if(vocabVaultBtn) vocabVaultBtn.style.display = PET_SHOP_BUTTON_SCREENS.includes(screenId) ? "inline-flex" : "none";
 
   if(screenId === "screen-intro-video") playIntroVideo();
   if(screenId === "screen-avatar") renderAvatarScreen();
@@ -2096,6 +2098,7 @@ function goTo(screenId, opts){
   if(screenId === "screen-leaderboard") renderLeaderboardScreen();
   if(screenId === "screen-boss-select"){ renderBossSelectScreen(); renderBossPetSelectGrid(); }
   if(screenId === "screen-pet-gacha") renderPetGachaScreen();
+  if(screenId === "screen-vocab-vault") renderVocabVaultScreen();
   if(screenId === "screen-boss-fight") startBossFight();
   if(screenId === "screen-boss-victory") launchFireworks();
   if(screenId === "screen-ep5-challenge") renderEp5ChallengeScreen();
@@ -2120,6 +2123,8 @@ function reactivateScreen(screenId){
   if(backBtn) backBtn.style.display = BACK_ENABLED_SCREENS.includes(screenId) ? "inline-flex" : "none";
   const petShopBtn = document.getElementById("pet-shop-float-btn");
   if(petShopBtn) petShopBtn.style.display = PET_SHOP_BUTTON_SCREENS.includes(screenId) ? "inline-flex" : "none";
+  const vocabVaultBtn = document.getElementById("vocab-vault-float-btn");
+  if(vocabVaultBtn) vocabVaultBtn.style.display = PET_SHOP_BUTTON_SCREENS.includes(screenId) ? "inline-flex" : "none";
   if(MUSIC_SCREENS.includes(screenId)) startBgMusic(); else stopBgMusic();
   researchTrackScreenEnter(screenId);
 }
@@ -2252,9 +2257,24 @@ function renderPassagesInto(containerId, screenId, passages){
         const opening = panel.style.display !== "block";
         panel.style.display = opening ? "block" : "none";
         if(opening){
-          panel.innerHTML = p.vocab.map(v =>
-            `<div class="vocab-item"><b>${escapeHtml(v.word)}</b> — ${escapeHtml(v.th)}</div>`
-          ).join("");
+          panel.innerHTML = p.vocab.map((v, vi) => {
+            const saved = vocabVaultHasWord(v.word);
+            return `<div class="vocab-item">
+              <span><b>${escapeHtml(v.word)}</b> — ${escapeHtml(v.th)}</span>
+              <button class="vocab-save-btn${saved ? " saved" : ""}" id="vocabsave-${key}-${vi}" ${saved ? "disabled" : ""}>
+                ${saved ? "✅ เก็บแล้ว" : "🎒 เก็บคำนี้"}
+              </button>
+            </div>`;
+          }).join("");
+          p.vocab.forEach((v, vi) => {
+            const saveBtn = document.getElementById(`vocabsave-${key}-${vi}`);
+            if(saveBtn) saveBtn.onclick = () => {
+              addToVocabVault(v.word, v.th, screenId, false);
+              saveBtn.textContent = "✅ เก็บแล้ว";
+              saveBtn.classList.add("saved");
+              saveBtn.disabled = true;
+            };
+          });
           readingSupportUsed[key].vocab = true;
           thaiBtn.disabled = false;
           researchStats.vocabClicks++;
@@ -2647,6 +2667,93 @@ let moonShards = 0;
 let petsOwned = {};     // pet id -> count owned (duplicates refund shards instead of stacking)
 let equippedPet = null; // pet id brought into the current/next boss fight, or null
 
+// ---- Vocabulary Vault — words the player saved (manually, via the 🎒 button
+// on any passage's Vocabulary panel) or that the game auto-flagged (missed on
+// a match/quiz question). Synced to its own Supabase table (vocab_vault, one
+// row per user+word) — see loadVocabVault/saveVocabVaultEntry/
+// removeFromVocabVault below. Kept separate from game_progress since it
+// grows/shrinks one word at a time instead of being a single upsert-able row. ----
+let vocabVault = []; // { word, th, source, auto, mastered }
+
+function vocabVaultHasWord(word){
+  const norm = (word || "").trim().toLowerCase();
+  return vocabVault.some(v => v.word.trim().toLowerCase() === norm);
+}
+
+function addToVocabVault(word, th, source, auto){
+  word = (word || "").replace(/\.$/, "").trim();
+  th = (th || "").trim();
+  if(!word || !th) return;
+  if(vocabVaultHasWord(word)) return; // no duplicates
+  const entry = { word, th, source: source || "", auto: !!auto, mastered: false };
+  vocabVault.unshift(entry);
+  saveVocabVaultEntry(entry);
+  refreshVocabVaultFloatBadge();
+  if(document.getElementById("screen-vocab-vault") && document.getElementById("screen-vocab-vault").classList.contains("active")){
+    renderVocabVaultScreen();
+  }
+}
+
+// Only auto-flags short, word/phrase-like answers (≤4 words) — a full camp
+// "rule" sentence (EP1/EP2's match stage) isn't a vocabulary item, but a
+// short noun phrase ("Rubber stamp") or a quiz blank's answer ("must") is.
+function maybeAutoFlagVocab(word, th, source){
+  if(!word || !th) return;
+  if(word.trim().split(/\s+/).length > 4) return;
+  addToVocabVault(word, th, source, true);
+}
+
+function removeFromVocabVault(word){
+  vocabVault = vocabVault.filter(v => v.word.toLowerCase() !== word.toLowerCase());
+  refreshVocabVaultFloatBadge();
+  renderVocabVaultScreen();
+  if(sb && currentUser){
+    sb.from("vocab_vault").delete().eq("user_id", currentUser.id).eq("word", word)
+      .then(({ error }) => { if(error) console.warn("removeFromVocabVault failed:", error); });
+  }
+}
+
+function toggleVocabMastered(word){
+  const entry = vocabVault.find(v => v.word === word);
+  if(!entry) return;
+  entry.mastered = !entry.mastered;
+  renderVocabVaultScreen();
+  if(sb && currentUser){
+    sb.from("vocab_vault").update({ mastered: entry.mastered }).eq("user_id", currentUser.id).eq("word", word)
+      .then(({ error }) => { if(error) console.warn("toggleVocabMastered failed:", error); });
+  }
+}
+
+function saveVocabVaultEntry(entry){
+  if(!sb || !currentUser) return;
+  sb.from("vocab_vault").upsert({
+    user_id: currentUser.id,
+    word: entry.word,
+    meaning_th: entry.th,
+    source: entry.source,
+    auto_flagged: entry.auto,
+    mastered: entry.mastered
+  }, { onConflict: "user_id,word" }).then(({ error }) => { if(error) console.warn("saveVocabVaultEntry failed:", error); });
+}
+
+function loadVocabVault(){
+  if(!sb || !currentUser) return;
+  sb.from("vocab_vault").select("*").eq("user_id", currentUser.id).order("created_at", { ascending: false })
+    .then(({ data, error }) => {
+      if(error || !data) return;
+      vocabVault = data.map(r => ({ word: r.word, th: r.meaning_th, source: r.source || "", auto: !!r.auto_flagged, mastered: !!r.mastered }));
+      refreshVocabVaultFloatBadge();
+    });
+}
+
+function refreshVocabVaultFloatBadge(){
+  const badge = document.getElementById("vocab-vault-count-badge");
+  if(!badge) return;
+  const n = vocabVault.length;
+  badge.textContent = n > 0 ? String(n) : "";
+  badge.style.display = n > 0 ? "inline-flex" : "none";
+}
+
 // ---- per-boss-fight-only state ----
 let petSkillUsed = false;
 let petReviveUsed = false;
@@ -2778,6 +2885,105 @@ function closePetShop(){
   // un-hides the screen they left (its content was never torn down).
   reactivateScreen(prePetShopScreenId || "screen-ending");
   prePetShopScreenId = null;
+}
+
+// ================= VOCABULARY VAULT =================
+// Same "reachable from anywhere, never loses mission progress" pattern as
+// the pet shop above.
+let preVocabVaultScreenId = null;
+let vocabVaultMode = "list"; // "list" | "flashcards"
+let vocabFlashIndex = 0;
+let vocabFlashFlipped = false;
+
+function openVocabVaultFromAnywhere(){
+  const current = document.querySelector(".screen.active");
+  preVocabVaultScreenId = current ? current.id : "screen-ending";
+  vocabVaultMode = "list";
+  goTo("screen-vocab-vault");
+}
+function closeVocabVault(){
+  reactivateScreen(preVocabVaultScreenId || "screen-ending");
+  preVocabVaultScreenId = null;
+}
+
+function setVocabVaultMode(mode){
+  vocabVaultMode = mode;
+  vocabFlashIndex = 0;
+  vocabFlashFlipped = false;
+  renderVocabVaultScreen();
+}
+
+function renderVocabVaultScreen(){
+  const listBtn = document.getElementById("vocab-vault-tab-list");
+  const cardBtn = document.getElementById("vocab-vault-tab-cards");
+  if(listBtn) listBtn.classList.toggle("selected", vocabVaultMode === "list");
+  if(cardBtn) cardBtn.classList.toggle("selected", vocabVaultMode === "flashcards");
+
+  const countEl = document.getElementById("vocab-vault-count");
+  if(countEl) countEl.textContent = `เก็บไว้แล้ว ${vocabVault.length} คำ`;
+
+  const body = document.getElementById("vocab-vault-body");
+  if(!body) return;
+
+  if(vocabVault.length === 0){
+    body.innerHTML = `<p class="section-desc">ยังไม่มีคำศัพท์ในคลัง — ระหว่างเล่น กดปุ่ม 🎒 ที่คำศัพท์ที่สนใจ หรือถ้าตอบผิดในภารกิจ ระบบจะเก็บคำนั้นให้อัตโนมัติ</p>`;
+    return;
+  }
+
+  if(vocabVaultMode === "flashcards"){
+    renderVocabFlashcards(body);
+  } else {
+    renderVocabList(body);
+  }
+}
+
+function renderVocabList(body){
+  body.innerHTML = `<div class="vocab-vault-list">${vocabVault.map(v => `
+    <div class="vocab-vault-row ${v.mastered ? "mastered" : ""}">
+      <div class="vocab-vault-row-main">
+        <b>${escapeHtml(v.word)}</b> — ${escapeHtml(v.th)}
+        <div class="vocab-vault-row-tags">
+          ${v.source ? `<span class="vocab-tag">${escapeHtml(v.source)}</span>` : ""}
+          <span class="vocab-tag ${v.auto ? "vocab-tag-auto" : "vocab-tag-manual"}">${v.auto ? "ระบบเก็บให้ (ตอบผิด)" : "เก็บเอง"}</span>
+        </div>
+      </div>
+      <div class="vocab-vault-row-actions">
+        <button class="vocab-mini-btn" title="จำได้แล้ว" onclick="toggleVocabMastered('${escapeHtml(v.word).replace(/'/g, "\\'")}')">${v.mastered ? "⭐" : "☆"}</button>
+        <button class="vocab-mini-btn" title="ลบออก" onclick="removeFromVocabVault('${escapeHtml(v.word).replace(/'/g, "\\'")}')">🗑️</button>
+      </div>
+    </div>
+  `).join("")}</div>`;
+}
+
+function renderVocabFlashcards(body){
+  if(vocabFlashIndex >= vocabVault.length) vocabFlashIndex = 0;
+  const v = vocabVault[vocabFlashIndex];
+  body.innerHTML = `
+    <p class="quiz-progress">การ์ดที่ ${vocabFlashIndex + 1} / ${vocabVault.length}</p>
+    <div class="vocab-flashcard ${vocabFlashFlipped ? "flipped" : ""}" id="vocab-flashcard" onclick="flipVocabFlashcard()">
+      <div class="vocab-flashcard-face vocab-flashcard-front">${escapeHtml(v.word)}</div>
+      <div class="vocab-flashcard-face vocab-flashcard-back">${escapeHtml(v.th)}</div>
+    </div>
+    <p class="drag-instruction">📌 แตะที่การ์ดเพื่อดูความหมาย / Tap the card to flip it</p>
+    <div class="vocab-flash-nav">
+      <button class="btn-secondary small" onclick="navVocabFlashcard(-1)">← ก่อนหน้า</button>
+      <button class="btn-secondary small" onclick="toggleVocabMastered('${escapeHtml(v.word).replace(/'/g, "\\'")}')">${v.mastered ? "⭐ จำได้แล้ว" : "☆ จำได้แล้ว"}</button>
+      <button class="btn-secondary small" onclick="navVocabFlashcard(1)">ถัดไป →</button>
+    </div>
+  `;
+}
+
+function flipVocabFlashcard(){
+  vocabFlashFlipped = !vocabFlashFlipped;
+  const card = document.getElementById("vocab-flashcard");
+  if(card) card.classList.toggle("flipped", vocabFlashFlipped);
+}
+
+function navVocabFlashcard(dir){
+  if(vocabVault.length === 0) return;
+  vocabFlashIndex = (vocabFlashIndex + dir + vocabVault.length) % vocabVault.length;
+  vocabFlashFlipped = false;
+  renderVocabFlashcards(document.getElementById("vocab-vault-body"));
 }
 
 // Pulls every quiz question and match situation out of every episode this
@@ -3550,6 +3756,8 @@ function renderQuizQuestion(stage){
       selectedIdx = null;
       confirmBtn.disabled = true;
       document.getElementById("quiz-feedback").textContent = "ยังไม่ถูก ลองข้ออื่นดูนะ / Not quite — try again.";
+      const correctAnswerText = (q.choices[q.correct] || "").replace(/^[A-D]\.\s*/, "");
+      maybeAutoFlagVocab(correctAnswerText, q.hint, `${currentTier} EP${currentEpisode}`);
     }
   };
 }
@@ -3655,6 +3863,7 @@ function renderMatchSituation(stage){
     } else {
       researchStats.missionWrong++;
       document.getElementById("match-feedback").textContent = "ยังไม่ถูก ลองเลือกหมายเลขอื่นดูนะ / Not quite — try another number.";
+      maybeAutoFlagVocab(situation.correctRule, situation.hint, `${currentTier} EP${currentEpisode}`);
     }
   };
 }
@@ -4132,11 +4341,14 @@ function onLoggedIn(user){
     hasEnteredGameAfterLogin = true;
     goTo("screen-title");
     loadProgressFromSupabase();
+    loadVocabVault();
   }
 }
 
 function onLoggedOut(){
   currentUser = null;
+  vocabVault = [];
+  refreshVocabVaultFloatBadge();
   const loggedInBox = document.getElementById("auth-bar-logged-in");
   if(loggedInBox) loggedInBox.style.display = "none";
   // No guest play — logging out (or never having logged in) always means
@@ -4290,6 +4502,8 @@ function cancelLogout(){
   if(backBtn) backBtn.style.display = BACK_ENABLED_SCREENS.includes(target) ? "inline-flex" : "none";
   const petShopBtn = document.getElementById("pet-shop-float-btn");
   if(petShopBtn) petShopBtn.style.display = PET_SHOP_BUTTON_SCREENS.includes(target) ? "inline-flex" : "none";
+  const vocabVaultBtn = document.getElementById("vocab-vault-float-btn");
+  if(vocabVaultBtn) vocabVaultBtn.style.display = PET_SHOP_BUTTON_SCREENS.includes(target) ? "inline-flex" : "none";
   if(MUSIC_SCREENS.includes(target)) startBgMusic(); else stopBgMusic();
   researchTrackScreenEnter(target);
 }

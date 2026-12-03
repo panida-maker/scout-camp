@@ -681,16 +681,16 @@ const STORY_SCREENS = {
   // See EPISODE_ROLLCALL_TEXT / EPISODE_UNLOCK_CONTENT (near TIER_EP2_CODE) for
   // the per-episode text.
   "screen-rollcall": {
-    passages: () => [EPISODE_ROLLCALL_TEXT[currentEpisode] || EPISODE_ROLLCALL_TEXT[1]]
+    passages: () => [episodeContentFor(EPISODE_ROLLCALL_TEXT, currentTier, currentEpisode) || EPISODE_ROLLCALL_TEXT[1]]
   },
   // Reused for every episode's "unlocked!" reveal screen and for all four
   // CEFR tiers — content depends on currentEpisode, and the EP2 code word
   // shown/quizzed depends on currentTier (see TIER_EP2_CODE).
   "screen-unlock": {
-    nextScreen: () => EPISODE_OUTRO_SCREEN[currentEpisode] || "screen-ending",
+    nextScreen: () => episodeContentFor(EPISODE_OUTRO_SCREEN, currentTier, currentEpisode) || "screen-ending",
     nextLabel: "NEXT",
-    passages: () => resolveField((EPISODE_UNLOCK_CONTENT[currentEpisode] || EPISODE_UNLOCK_CONTENT[1]).passages),
-    checkpoint: () => resolveField((EPISODE_UNLOCK_CONTENT[currentEpisode] || EPISODE_UNLOCK_CONTENT[1]).checkpoint)
+    passages: () => resolveField((episodeContentFor(EPISODE_UNLOCK_CONTENT, currentTier, currentEpisode) || EPISODE_UNLOCK_CONTENT[1]).passages),
+    checkpoint: () => resolveField((episodeContentFor(EPISODE_UNLOCK_CONTENT, currentTier, currentEpisode) || EPISODE_UNLOCK_CONTENT[1]).checkpoint)
   },
   "screen-library": {
     nextScreen: "screen-rollcall",
@@ -947,6 +947,40 @@ const STORY_SCREENS = {
         thai: "ไฟฉายในมือคุณสั่นเทา นี่คือปริศนาสุดท้ายของคืนนี้ การไขปริศนานี้คือทางเดียวที่จะหยุดครูวิชัยและพาแต๊กับมุกกลับมาได้"
       }
     ]
+  },
+  // ---- A2 EP3: The Missing Name — the story resumes after A1's bell-tower
+  // ending, once the player has leveled up into A2. ----
+  "screen-a2-ep3-intro": {
+    nextScreen: "screen-rollcall",
+    nextLabel: "NEXT",
+    passages: [
+      {
+        en: "A few mornings have passed since the bell tower. At roll call, you notice it again — the silence where an extra voice always used to answer. It still gives you chills.",
+        vocab: [{ word: "gives you chills", th: "ทำให้ขนลุก" }],
+        hint: "สิ่งที่หายไปจากการเข้าแถวตอนเช้าคืออะไร?",
+        thai: "ผ่านมาหลายเช้าแล้วตั้งแต่คืนที่หอระฆัง ตอนเข้าแถว คุณสังเกตเห็นมันอีกครั้ง — ความเงียบตรงที่เคยมีเสียงอีกคนตอบรับเสมอ มันยังทำให้คุณขนลุกอยู่ดี"
+      },
+      {
+        en: "Mr. Wichai still teaches at the school, but something about him has changed. One afternoon, you pass him in the hallway. He stops you. \"You found a name missing from the records,\" he says quietly. \"Some things are better left buried.\" Then he walks away.",
+        quote: true,
+        vocab: [{ word: "left buried", th: "ถูกฝังไว้ (ไม่ขุดคุ้ย)" }],
+        hint: "ครูวิชัยพูดถึงอะไรก่อนจะเดินจากไป?",
+        thai: "ครูวิชัยยังสอนอยู่ที่โรงเรียน แต่มีบางอย่างในตัวเขาเปลี่ยนไป บ่ายวันหนึ่ง คุณเดินสวนเขาในทางเดิน เขาหยุดคุณไว้ พูดเบา ๆ ว่า \"เธอเจอชื่อที่หายไปจากทะเบียนแล้วสินะ บางเรื่องปล่อยให้มันถูกฝังไว้ก็ดีกว่า\" แล้วเขาก็เดินจากไป"
+      },
+      {
+        en: "\"A name missing from the records...\" Tae repeats. \"That has to mean the school's old files. If someone's name was removed, there's still a paper trail somewhere — records don't just disappear by themselves.\"",
+        quote: true,
+        vocab: [{ word: "paper trail", th: "ร่องรอยเอกสาร" }],
+        hint: "แต๊คิดว่าควรไปตามหาเบาะแสที่ไหน?",
+        thai: "\"ชื่อที่หายไปจากทะเบียน...\" แต๊พูดย้ำ \"นั่นต้องหมายถึงแฟ้มเอกสารเก่าของโรงเรียนแน่ ๆ ถ้าชื่อใครถูกลบออกไป มันก็ต้องมีร่องรอยเอกสารหลงเหลืออยู่ที่ไหนสักแห่ง — บันทึกไม่หายไปเองหรอก\"",
+      },
+      {
+        en: "At lunch break, you and Tae slip away toward the records office at the end of the admin building. The door is locked, but a side window has been left open just a crack.",
+        vocab: [{ word: "slip away", th: "แอบหลบไป" }],
+        hint: "คุณกับแต๊แอบไปที่ไหนตอนพักเที่ยง?",
+        thai: "ตอนพักเที่ยง คุณกับแต๊แอบหลบไปที่ห้องทะเบียนปลายตึกธุรการ ประตูถูกล็อกไว้ แต่หน้าต่างด้านข้างเปิดแง้มไว้เล็กน้อย"
+      }
+    ]
   }
 };
 
@@ -1157,7 +1191,78 @@ Something smelled bad. I could smell smoke, but I didn't know 5.)___ it came fro
     }
   ]
 };
-const EP3_MISSIONS = { A1: EP3_A1_MISSION };
+// ---- A2 continuation arc: picks up right after A1 EP5's bell-tower
+// confrontation ("a name missing from the records", the extra roll-call
+// voice falling silent). A2 EP3 sends the player into the school's own
+// paper trail to find out whose record was tampered with. ----
+const EP3_A2_MISSION = {
+  type: "multi",
+  episode: 3,
+  stages: [
+    {
+      kind: "match",
+      label: "เอกสาร 1 / Document 1",
+      title: "The Records Office",
+      instructionTh: "อ่านสถานการณ์ แล้วเลือกสิ่งที่เกี่ยวกับงานทะเบียนที่ตรงกับสถานการณ์นั้น",
+      instructionEn: "Read each situation, then pick the record-office item it describes.",
+      image: "images/ep3-a2-records-office.jpg",
+      hideRulesList: true,
+      listCaption: "RECORDS OFFICE",
+      itemWordTh: "สิ่งของ",
+      itemWordEn: "item",
+      pickInstruction: "เลือกสิ่งที่ตรงกับสถานการณ์ / Pick the item that fits the situation",
+      rules: ["Attendance sheet", "Enrollment form", "Student file", "Rubber stamp", "Filing cabinet"],
+      situations: [
+        { text: "You want to know which students were absent this morning. What should you check?", correctRule: "Attendance sheet", hint: "บันทึกการมา/ขาดเรียนรายวัน" },
+        { text: "A new student has just arrived at the school. What must they fill in first?", correctRule: "Enrollment form", hint: "เอกสารสมัครเข้าเรียน" },
+        { text: "You need every record about one particular student gathered in a single place.", correctRule: "Student file", hint: "แฟ้มรวมประวัตินักเรียนคนเดียว" },
+        { text: "The registrar presses this onto a document to make it official.", correctRule: "Rubber stamp", hint: "ใช้ประทับให้เป็นทางการ" },
+        { text: "Old student records from many years ago are stored inside this piece of furniture.", correctRule: "Filing cabinet", hint: "เก็บแฟ้มเอกสารเก่า ๆ" }
+      ]
+    },
+    {
+      kind: "sequence",
+      label: "เอกสาร 2 / Document 2",
+      title: "A Torn Page from the Old Register",
+      storyEn: "The registrar's office is locked, but a side window is open. Inside, you find a single torn page, hidden between two unrelated student files. It is part of Tawan Meesuk's old record. The rest of the page is missing, and the pieces you have are not in order.",
+      storyTh: "ห้องทะเบียนถูกล็อกไว้ แต่หน้าต่างด้านข้างเปิดอยู่ ข้างในคุณพบกระดาษฉีกแผ่นหนึ่งซ่อนอยู่ระหว่างแฟ้มของนักเรียนคนอื่นที่ไม่เกี่ยวข้องกัน มันคือส่วนหนึ่งของประวัติเก่าของตะวัน มีสุข ส่วนที่เหลือของหน้ากระดาษหายไป และชิ้นที่คุณมีก็เรียงสลับกัน",
+      instructionTh: "อ่านข้อความแต่ละชิ้นจากทะเบียนเก่า แล้วเรียงเหตุการณ์ในประวัติของตะวันให้ถูกต้องตามลำดับเวลา",
+      instructionEn: "Read each piece from the old register, then put the events in Tawan's record back in the correct order.",
+      hint: "สังเกตวันที่และคำเชื่อมเวลา: May 1997, December 1997, January 24 1998, three days later, by March 1998",
+      article: `OLD STUDENT REGISTER — fragment recovered from the records office
+These torn pieces are not in the right order. Put them back in the order the events really happened.`,
+      events: [
+        "Tawan Meesuk joined Tharnthip Wittayakhom School in May 1997. The registrar wrote his name under Group 7 of the scout programme, along with his home address and his parents' names.",
+        "In December 1997, a short note was added beside his name: \"Spoke with Mr. Wichai about missed classes.\" No other details were written under it.",
+        "On the night of January 24, 1998, the attendance sheet marked Tawan as present at the evening roll call — the same night as the fire at the old building.",
+        "Three days later, someone wrote \"Withdrawn — family reasons\" next to his name. The handwriting did not match the registrar's usual handwriting on every other page.",
+        "By March 1998, Tawan's page had been removed from the main register entirely. Only this torn piece remained, hidden between two files that had nothing to do with him."
+      ]
+    },
+    {
+      kind: "quiz",
+      label: "เอกสาร 3 / Document 3",
+      title: "The Registrar's Memo — Fill in the Note",
+      storyEn: "Under the torn page, you find a small memo, folded many times. It looks like the registrar wrote it to herself, years ago, and never sent it to anyone. Some words have faded, but you can still read most of it.",
+      storyTh: "ใต้กระดาษฉีกนั้น คุณพบโน้ตแผ่นเล็ก ๆ ที่ถูกพับไว้หลายทบ ดูเหมือนเจ้าหน้าที่ทะเบียนเขียนเตือนตัวเองไว้เมื่อหลายปีก่อน และไม่เคยส่งให้ใครเลย บางคำจางหายไป แต่คุณยังอ่านส่วนใหญ่ได้",
+      instructionTh: "อ่านโน้ตของเจ้าหน้าที่ทะเบียน แล้วเลือกคำที่เติมลงในช่องว่างแต่ละข้อให้ถูกต้อง",
+      instructionEn: "Read the registrar's memo, then choose the word that correctly fills each numbered blank.",
+      text: `I am the person 1.)___ keeps every student record in this school, so I know this page is wrong.
+Tawan Meesuk's family never asked 2.)___ his file to be closed. I would remember a parent coming to this office — no parent ever did.
+Someone 3.)___ have changed this page after the fire, because the ink on the last line is newer than the ink above it.
+If anyone ever asks me 4.)___ this page again, I will tell them exactly what I am writing now.
+I have kept this piece safe since that year, 5.)___ no one else would find it and lose it again.`,
+      questions: [
+        { q: "Blank 1: \"I am the person 1.)___ keeps every student record...\"", choices: ["A. who", "B. which", "C. whose", "D. what"], correct: 0, hint: "ตามหลัง person ต้องใช้ relative pronoun สำหรับคน" },
+        { q: "Blank 2: \"...never asked 2.)___ his file to be closed.\"", choices: ["A. for", "B. to", "C. with", "D. about"], correct: 0, hint: "สำนวน ask for something" },
+        { q: "Blank 3: \"Someone 3.)___ have changed this page after the fire...\"", choices: ["A. can", "B. must", "C. should", "D. will"], correct: 1, hint: "คาดเดาอย่างมั่นใจจากหลักฐาน = must have + V3" },
+        { q: "Blank 4: \"...if anyone ever asks me 4.)___ this page again...\"", choices: ["A. about", "B. for", "C. on", "D. at"], correct: 0, hint: "สำนวน ask someone about something" },
+        { q: "Blank 5: \"I have kept this piece safe since that year, 5.)___ no one else would find it...\"", choices: ["A. because", "B. so that", "C. although", "D. unless"], correct: 1, hint: "ต้องการตัวเชื่อมที่แปลว่า \"เพื่อที่จะ\"" }
+      ]
+    }
+  ]
+};
+const EP3_MISSIONS = { A1: EP3_A1_MISSION, A2: EP3_A2_MISSION };
 
 // ---- EP4 (A1 only, from teacher's source file): The Witness ----
 const EP4_A1_MISSION = {
@@ -1495,13 +1600,30 @@ function guessWgLetter(letter){
   renderWgWord();
   renderWgKeyboard();
 }
-// How many episodes currently exist for a tier — only A1 has EP3-5 so far;
-// the other three CEFR tiers still stop after EP2 (same as before).
-function episodesBuiltFor(tier){ return tier === "A1" ? 5 : 2; }
+// How many episodes currently exist for a tier.
+function episodesBuiltFor(tier){ return (TIER_EPISODES_BUILT[tier] !== undefined) ? TIER_EPISODES_BUILT[tier] : 2; }
+const TIER_EPISODES_BUILT = { A1: 5, A2: 3 };
+
+// All the per-episode story/content maps below (EPISODE_INTRO_SCREEN,
+// EPISODE_OUTRO_SCREEN, EPISODE_ROLLCALL_TEXT, EPISODE_UNLOCK_CONTENT,
+// EPISODE_TITLES) were originally written keyed by a plain episode number
+// (1-5) because only A1 existed. Now that other tiers continue the SAME
+// story with their OWN chapters (not just a harder version of A1's), a
+// plain episode number is ambiguous — EP3 means something different in A1
+// vs A2. Rather than rewrite every one of those maps and their ~15 call
+// sites into a nested {tier:{ep:...}} shape, tier-specific entries use a
+// composite "TIER-EP" key (e.g. "A2-3") layered on top of the existing
+// plain-number keys. A1 (and anything without its own override) keeps
+// resolving through the original plain-number key untouched.
+function tierKey(tier, ep){ return (tier && tier !== "A1") ? `${tier}-${ep}` : ep; }
+function episodeContentFor(map, tier, ep){
+  const k = tierKey(tier, ep);
+  return map[k] !== undefined ? map[k] : map[ep];
+}
 // Which screen plays the short narrative leading into each episode's mission,
 // and which screen (if any) plays a cliffhanger scene right after that
 // episode's "unlock" reveal and before the recap screen.
-const EPISODE_INTRO_SCREEN = { 2: "screen-library", 3: "screen-ep3-intro", 4: "screen-ep4-intro", 5: "screen-ep5-intro" };
+const EPISODE_INTRO_SCREEN = { 2: "screen-library", 3: "screen-ep3-intro", 4: "screen-ep4-intro", 5: "screen-ep5-intro", "A2-3": "screen-a2-ep3-intro" };
 const EPISODE_OUTRO_SCREEN = { 2: "screen-ep2-outro", 4: "screen-ep4-outro", 5: "screen-ep5-outro" };
 
 // Per-episode text for the shared screen-rollcall ("go investigate the
@@ -1536,6 +1658,12 @@ const EPISODE_ROLLCALL_TEXT = {
     vocab: [{ word: "face", th: "เผชิญหน้ากับ" }],
     hint: "ภารกิจต่อไปของคุณคืออะไร?",
     thai: "ก่อนจะเผชิญหน้ากับสิ่งที่รออยู่บนยอดหอคอย คุณต้องตรวจดูจดหมายและรายงานก่อน"
+  },
+  "A2-3": {
+    en: "Before you can find out who really erased that name, you need to go through the old register and the registrar's memo first...",
+    vocab: [{ word: "erased", th: "ลบ / ทำให้หายไป" }],
+    hint: "ภารกิจต่อไปของคุณคืออะไร?",
+    thai: "ก่อนจะรู้ว่าใครเป็นคนลบชื่อนั้นออกไปจริง ๆ คุณต้องตรวจดูทะเบียนเก่าและโน้ตของเจ้าหน้าที่ทะเบียนก่อน"
   }
 };
 
@@ -1646,6 +1774,28 @@ const EPISODE_UNLOCK_CONTENT = {
       ],
       correct: 1,
       hint: "ดูประโยค \"Two boys from Group 7 were not there\""
+    }
+  },
+  "A2-3": {
+    reward: "📒 Found: a torn page from Tawan's old record",
+    passages: [
+      {
+        en: "You finally fit the pieces of the record together. Someone changed Tawan's file after the fire — and the registrar's own memo proves it wasn't his family who asked for it.",
+        vocab: [{ word: "fit the pieces together", th: "ปะติดปะต่อเรื่องราว" }],
+        hint: "เอกสารที่คุณพบพิสูจน์อะไร?",
+        thai: "ในที่สุดคุณก็ปะติดปะต่อเศษกระดาษจนครบ มีคนแก้ไขแฟ้มของตะวันหลังเหตุไฟไหม้ และโน้ตของเจ้าหน้าที่ทะเบียนเองก็พิสูจน์ว่าไม่ใช่ครอบครัวของตะวันที่เป็นคนขอให้ปิดแฟ้มนี้"
+      }
+    ],
+    checkpoint: {
+      q: "According to the registrar's own memo, who asked for Tawan's file to be closed?",
+      choices: [
+        "Tawan's parents, in person",
+        "No parent ever came — someone else changed the page",
+        "Tawan himself, by letter",
+        "The school principal"
+      ],
+      correct: 1,
+      hint: "ดูประโยค \"I would remember a parent coming to this office — no parent ever did.\""
     }
   }
 };
@@ -1847,7 +1997,7 @@ function sendResearchDataIfConsented(){
 // Background music plays only during the intro narration (campfire scene) —
 // it stops once the player moves on to the reading mission. The cinematic
 // intro video carries its own embedded audio track, so it is excluded too.
-const MUSIC_SCREENS = ["screen-campfire", "screen-library", "screen-ep3-intro", "screen-ep4-intro", "screen-ep5-intro"];
+const MUSIC_SCREENS = ["screen-campfire", "screen-library", "screen-ep3-intro", "screen-ep4-intro", "screen-ep5-intro", "screen-a2-ep3-intro"];
 
 // "Back" is available on every screen from right after the game's intro
 // cinematic onward (screen-leaderboard has its own dedicated back button —
@@ -1855,7 +2005,7 @@ const MUSIC_SCREENS = ["screen-campfire", "screen-library", "screen-ep3-intro", 
 const BACK_ENABLED_SCREENS = ["screen-avatar", "screen-placement", "screen-choose-level", "screen-episode-select", "screen-campfire",
   "screen-rollcall", "screen-unlock", "screen-library", "screen-ep2-outro",
   "screen-ep3-intro", "screen-ep4-intro", "screen-ep4-outro", "screen-ep5-intro", "screen-ep5-outro",
-  "screen-ending"];
+  "screen-a2-ep3-intro", "screen-ending"];
 // Same "in-game" screens as BACK_ENABLED_SCREENS, plus the leaderboard and
 // boss-select/victory/defeat screens (but not screen-pet-gacha itself, and
 // not screen-boss-fight — distracting to offer mid-battle).
@@ -1903,7 +2053,7 @@ function goTo(screenId, opts){
   if(screenId === "screen-unlock"){
     const rewardEl = document.getElementById("unlock-reward-item");
     if(rewardEl){
-      const content = EPISODE_UNLOCK_CONTENT[currentEpisode] || EPISODE_UNLOCK_CONTENT[1];
+      const content = episodeContentFor(EPISODE_UNLOCK_CONTENT, currentTier, currentEpisode) || EPISODE_UNLOCK_CONTENT[1];
       rewardEl.textContent = resolveField(content.reward);
     }
     // EP1 gets the Uncle Chom video (notebook hand-off + his line); every
@@ -1924,8 +2074,17 @@ function goTo(screenId, opts){
     renderStoryScreen(screenId);
   }
   if(EPISODE_INTRO_SCREEN_IDS.includes(screenId)){
-    const ep = Object.keys(EPISODE_INTRO_SCREEN).find(k => EPISODE_INTRO_SCREEN[k] === screenId);
-    currentEpisode = parseInt(ep, 10);
+    // Key is either a plain episode number (A1, e.g. "3") or a composite
+    // "TIER-EP" key (e.g. "A2-3") for a tier with its own chapter — see
+    // tierKey()/episodeContentFor() above.
+    const k = Object.keys(EPISODE_INTRO_SCREEN).find(key => EPISODE_INTRO_SCREEN[key] === screenId);
+    if(k && k.includes("-")){
+      const [t, e] = k.split("-");
+      currentTier = t;
+      currentEpisode = parseInt(e, 10);
+    } else {
+      currentEpisode = parseInt(k, 10);
+    }
     renderStoryScreen(screenId);
   }
   if(EPISODE_OUTRO_SCREEN_IDS.includes(screenId)) renderStoryScreen(screenId);
@@ -3701,13 +3860,15 @@ const EPISODE_TITLES = {
   2: "Episode 2 — The Scratched Name",
   3: "Episode 3 — Three Whistles",
   4: "Episode 4 — The Witness",
-  5: "Episode 5 — The Bell Tower"
+  5: "Episode 5 — The Bell Tower",
+  // A2+ continues the same story with its own chapters — see tierKey().
+  "A2-3": "Episode 3 — The Missing Name"
 };
 
 // Called by the ending screen's "CONTINUE TO EP.N" button — goes to whichever
 // screen plays that next episode's intro narrative.
 function continueToNextEpisode(){
-  const nextScreen = EPISODE_INTRO_SCREEN[currentEpisode + 1];
+  const nextScreen = episodeContentFor(EPISODE_INTRO_SCREEN, currentTier, currentEpisode + 1);
   if(nextScreen) goTo(nextScreen);
 }
 
@@ -3730,9 +3891,10 @@ function renderEndingScreen(){
   const continueBtn = document.getElementById("ending-continue-ep2-btn");
   const builtCount = episodesBuiltFor(currentTier);
   const canContinueNext = currentEpisode < builtCount;
-  const nextEpisodeTitle = EPISODE_TITLES[currentEpisode + 1] || `Episode ${currentEpisode + 1}`;
+  const nextEpisodeTitle = episodeContentFor(EPISODE_TITLES, currentTier, currentEpisode + 1) || `Episode ${currentEpisode + 1}`;
+  const thisEpisodeTitle = episodeContentFor(EPISODE_TITLES, currentTier, currentEpisode) || `Episode ${currentEpisode}`;
 
-  if(headingEl) headingEl.innerHTML = `จบ ${EPISODE_TITLES[currentEpisode] || `Episode ${currentEpisode}`}<br><span class="en">End of ${EPISODE_TITLES[currentEpisode] || `Episode ${currentEpisode}`}</span>`;
+  if(headingEl) headingEl.innerHTML = `จบ ${thisEpisodeTitle}<br><span class="en">End of ${thisEpisodeTitle}</span>`;
   if(continueBtn){
     continueBtn.style.display = canContinueNext ? "inline-block" : "none";
     continueBtn.textContent = `ไปต่อ EP.${currentEpisode + 1} / CONTINUE TO EP.${currentEpisode + 1} →`;
@@ -4072,7 +4234,7 @@ function renderSessionSummaryScreen(){
   const unameEl = document.getElementById("session-summary-username");
   if(unameEl) unameEl.textContent = uname;
 
-  const episodeTitle = EPISODE_TITLES[currentEpisode] || `Episode ${currentEpisode}`;
+  const episodeTitle = episodeContentFor(EPISODE_TITLES, currentTier, currentEpisode) || `Episode ${currentEpisode}`;
   const mission = currentMission;
   let stageText = episodeTitle;
   let nextText;
@@ -4086,7 +4248,7 @@ function renderSessionSummaryScreen(){
       nextText = `อ่านเอกสารนี้ให้ครบ แล้วไปเผชิญหน้ากับด่านปราบบอสของ ${episodeTitle} ได้เลย!`;
     }
   } else {
-    const nextEpTitle = EPISODE_TITLES[currentEpisode + 1];
+    const nextEpTitle = episodeContentFor(EPISODE_TITLES, currentTier, currentEpisode + 1);
     nextText = nextEpTitle ? `${nextEpTitle} — ตอนถัดไปของเรื่องรออยู่` : "ภารกิจตอนถัดไปกำลังจะมาเร็ว ๆ นี้";
   }
 
@@ -4201,7 +4363,7 @@ function loadProgressFromSupabase(){
       const episodeWasFinished = lastStageIdx !== null && typeof data.stage_index === "number" && data.stage_index >= lastStageIdx;
       let resumeTargetScreen = "screen-rollcall";
       let resumePending = null;
-      const nextIntroScreen = EPISODE_INTRO_SCREEN[resumeEpisode + 1];
+      const nextIntroScreen = episodeContentFor(EPISODE_INTRO_SCREEN, resumeTier, resumeEpisode + 1);
 
       if(episodeWasFinished && nextIntroScreen && missionForEpisode(resumeEpisode + 1, resumeTier)){
         // Finished that episode already — move on to the next episode's
@@ -4233,7 +4395,7 @@ function loadProgressFromSupabase(){
       // saved, not the resume target) for the "welcome back" dialog's status
       // line — same "Episode — label: title" shape used on the session-summary
       // checkpoint, so the two screens read consistently.
-      const savedEpisodeTitle = EPISODE_TITLES[data.episode || 1] || `Episode ${data.episode || 1}`;
+      const savedEpisodeTitle = episodeContentFor(EPISODE_TITLES, resumeTier, data.episode || 1) || `Episode ${data.episode || 1}`;
       let statusText = savedEpisodeTitle;
       if(episodeWasFinished){
         statusText = `${savedEpisodeTitle} (ไขจบแล้ว)`;
@@ -4308,7 +4470,7 @@ function renderEpisodeSelectScreen(){
   if(!grid) return;
   const items = [];
   for(let ep = 1; ep <= episodeSelectCeiling; ep++){
-    const title = EPISODE_TITLES[ep] || `Episode ${ep}`;
+    const title = episodeContentFor(EPISODE_TITLES, currentTier, ep) || `Episode ${ep}`;
     items.push(`
       <button class="tier-card" onclick="startReplayEpisode(${ep})">
         <span class="tier-level">EP.${String(ep).padStart(2, "0")}</span>
@@ -4334,7 +4496,7 @@ function startReplayEpisode(epNum){
   delete episodeScores[epNum];
   currentEpisode = epNum;
   if(epNum === 1) goTo("screen-campfire");
-  else goTo(EPISODE_INTRO_SCREEN[epNum] || "screen-campfire");
+  else goTo(episodeContentFor(EPISODE_INTRO_SCREEN, currentTier, epNum) || "screen-campfire");
 }
 
 // ---------------- Click-to-enlarge image lightbox ----------------

@@ -192,6 +192,9 @@ html,body{margin:0;padding:0;height:100%;background:radial-gradient(ellipse at 5
 
 /* EP4 title art — rainy hallway: lightning flashes through the windows +
    the boy's flashlight beam flickering, same dust motes as EP3. */
+.art-a2-ep3{background:#04070a;}
+.a2-ep3-bg-img{position:absolute;inset:-5%;width:110%;height:110%;object-fit:cover;
+  animation:ep3-kenburns 16s ease-in-out infinite alternate;}
 .art-ep4{background:#04070a;}
 .ep4-bg-img{position:absolute;inset:-5%;width:110%;height:110%;object-fit:cover;
   animation:ep4-kenburns 18s ease-in-out infinite alternate;}

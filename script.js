@@ -1945,6 +1945,26 @@ function goTo(screenId, opts){
   else stopBgMusic();
 }
 
+// Swaps the active screen back WITHOUT running goTo()'s per-screen mount
+// logic (same idea as cancelLogout() below) — for screen-rollcall
+// especially, going through goTo() would call startMission() again and
+// reset the player's in-progress stage/score. Nothing about their progress
+// changed while they were looking at something else (the pet shop, the
+// logout summary), so this only mirrors goTo()'s generic bookkeeping.
+function reactivateScreen(screenId){
+  closeImageLightbox();
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  const targetEl = document.getElementById(screenId);
+  if(targetEl) targetEl.classList.add("active");
+  window.scrollTo({top:0, behavior:"smooth"});
+  const backBtn = document.getElementById("global-back-btn");
+  if(backBtn) backBtn.style.display = BACK_ENABLED_SCREENS.includes(screenId) ? "inline-flex" : "none";
+  const petShopBtn = document.getElementById("pet-shop-float-btn");
+  if(petShopBtn) petShopBtn.style.display = PET_SHOP_BUTTON_SCREENS.includes(screenId) ? "inline-flex" : "none";
+  if(MUSIC_SCREENS.includes(screenId)) startBgMusic(); else stopBgMusic();
+  researchTrackScreenEnter(screenId);
+}
+
 // "Back" means different things depending on where the player is:
 // - Reviewing a past mission stage already → step back to the live stage
 //   (or, if review was opened from screen-unlock/library/etc., back to there).
@@ -2592,7 +2612,13 @@ function openPetShopFromAnywhere(){
   goTo("screen-pet-gacha");
 }
 function closePetShop(){
-  goTo(prePetShopScreenId || "screen-ending");
+  // Must NOT go through goTo() — if the player opened the pet shop mid-
+  // mission, prePetShopScreenId is "screen-rollcall", and goTo() always
+  // calls startMission() for that screen, wiping their in-progress stage
+  // and score as if the mission had just begun. reactivateScreen() just
+  // un-hides the screen they left (its content was never torn down).
+  reactivateScreen(prePetShopScreenId || "screen-ending");
+  prePetShopScreenId = null;
 }
 
 // Pulls every quiz question and match situation out of every episode this

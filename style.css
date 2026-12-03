@@ -668,6 +668,32 @@ html,body{margin:0;padding:0;height:100%;background:radial-gradient(ellipse at 5
 .vocab-flashcard.flipped .vocab-flashcard-back{transform:rotateY(0deg);}
 .vocab-flash-nav{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap;}
 
+/* Inline "edit meaning" row inside a vault list entry */
+.vocab-edit-row{display:flex;gap:6px;align-items:center;margin-top:4px;}
+.vocab-edit-input{flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);
+  border-radius:8px;color:#e8eef3;padding:5px 8px;font-size:.82rem;}
+.vocab-edit-input:focus{outline:none;border-color:var(--ember);}
+
+/* Floating "save this selection" popup that appears above any text the
+   player highlights (see initVocabSelectionCapture in script.js) */
+.vocab-select-popup{
+  position:absolute;z-index:900;background:var(--ember);color:#1a0e06;border:none;
+  padding:8px 14px;border-radius:20px;font-size:.78rem;font-weight:800;cursor:pointer;
+  box-shadow:0 3px 14px rgba(0,0,0,.45);white-space:nowrap;animation:vocab-pop-in .12s ease-out;
+}
+@keyframes vocab-pop-in{from{opacity:0;transform:scale(.85);}to{opacity:1;transform:scale(1);}}
+
+/* Small toast confirming a save/translation, bottom-center so it never
+   collides with the pet-shop / vocab-vault floating buttons (bottom-left). */
+.vocab-toast{
+  position:fixed;left:50%;bottom:90px;transform:translate(-50%,12px);z-index:900;
+  background:rgba(20,20,20,.92);border:1px solid rgba(232,194,103,.4);color:var(--accent);
+  padding:9px 18px;border-radius:24px;font-size:.78rem;font-weight:700;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 3px 14px rgba(0,0,0,.4);
+  max-width:85vw;text-align:center;
+}
+.vocab-toast.show{opacity:1;transform:translate(-50%,0);}
+
 /* EP5 final word-guess puzzle (flashlight-battery themed, not a hangman
    figure) — see renderEp5ChallengeScreen() in script.js. */
 .wordguess-panel{text-align:center;}

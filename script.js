@@ -2937,22 +2937,67 @@ function renderVocabVaultScreen(){
   }
 }
 
+let vocabEditingWord = null;
+
 function renderVocabList(body){
-  body.innerHTML = `<div class="vocab-vault-list">${vocabVault.map(v => `
+  body.innerHTML = `<div class="vocab-vault-list">${vocabVault.map((v, idx) => {
+    const wq = escapeHtml(v.word).replace(/'/g, "\\'");
+    const editing = vocabEditingWord === v.word;
+    return `
     <div class="vocab-vault-row ${v.mastered ? "mastered" : ""}">
       <div class="vocab-vault-row-main">
-        <b>${escapeHtml(v.word)}</b> — ${escapeHtml(v.th)}
+        <b>${escapeHtml(v.word)}</b>${editing ? "" : ` — ${escapeHtml(v.th)}`}
+        ${editing ? `
+          <div class="vocab-edit-row">
+            <input type="text" class="vocab-edit-input" id="vocab-edit-input-${idx}" value="${escapeHtml(v.th)}">
+            <button class="vocab-mini-btn" title="บันทึก" onclick="saveEditedVocabMeaning('${wq}', ${idx})">✔️</button>
+            <button class="vocab-mini-btn" title="ยกเลิก" onclick="cancelEditVocabMeaning()">✖️</button>
+          </div>
+        ` : ""}
         <div class="vocab-vault-row-tags">
           ${v.source ? `<span class="vocab-tag">${escapeHtml(v.source)}</span>` : ""}
           <span class="vocab-tag ${v.auto ? "vocab-tag-auto" : "vocab-tag-manual"}">${v.auto ? "ระบบเก็บให้ (ตอบผิด)" : "เก็บเอง"}</span>
         </div>
       </div>
       <div class="vocab-vault-row-actions">
-        <button class="vocab-mini-btn" title="จำได้แล้ว" onclick="toggleVocabMastered('${escapeHtml(v.word).replace(/'/g, "\\'")}')">${v.mastered ? "⭐" : "☆"}</button>
-        <button class="vocab-mini-btn" title="ลบออก" onclick="removeFromVocabVault('${escapeHtml(v.word).replace(/'/g, "\\'")}')">🗑️</button>
+        ${editing ? "" : `<button class="vocab-mini-btn" title="แก้ไขความหมาย" onclick="startEditVocabMeaning('${wq}')">✏️</button>`}
+        <button class="vocab-mini-btn" title="จำได้แล้ว" onclick="toggleVocabMastered('${wq}')">${v.mastered ? "⭐" : "☆"}</button>
+        <button class="vocab-mini-btn" title="ลบออก" onclick="removeFromVocabVault('${wq}')">🗑️</button>
       </div>
     </div>
-  `).join("")}</div>`;
+  `;
+  }).join("")}</div>`;
+  if(vocabEditingWord !== null){
+    const idx = vocabVault.findIndex(v => v.word === vocabEditingWord);
+    const input = idx >= 0 ? document.getElementById(`vocab-edit-input-${idx}`) : null;
+    if(input) input.focus();
+  }
+}
+
+function startEditVocabMeaning(word){
+  vocabEditingWord = word;
+  renderVocabVaultScreen();
+}
+
+function cancelEditVocabMeaning(){
+  vocabEditingWord = null;
+  renderVocabVaultScreen();
+}
+
+function saveEditedVocabMeaning(word, idx){
+  const input = document.getElementById(`vocab-edit-input-${idx}`);
+  const newTh = input ? input.value.trim() : "";
+  if(!newTh) return;
+  const entry = vocabVault.find(v => v.word === word);
+  if(entry){
+    entry.th = newTh;
+    if(sb && currentUser){
+      sb.from("vocab_vault").update({ meaning_th: newTh }).eq("user_id", currentUser.id).eq("word", word)
+        .then(({ error }) => { if(error) console.warn("saveEditedVocabMeaning failed:", error); });
+    }
+  }
+  vocabEditingWord = null;
+  renderVocabVaultScreen();
 }
 
 function renderVocabFlashcards(body){
@@ -2984,6 +3029,162 @@ function navVocabFlashcard(dir){
   vocabFlashIndex = (vocabFlashIndex + dir + vocabVault.length) % vocabVault.length;
   vocabFlashFlipped = false;
   renderVocabFlashcards(document.getElementById("vocab-vault-body"));
+}
+
+// ---- Free word/phrase selection → Vocabulary Vault ----
+// Lets a player select ANY word or short phrase in the reading text (not
+// just the pre-tagged Vocabulary list) and save it. Since a free selection
+// has no author-supplied Thai meaning, it's translated on the fly with the
+// unofficial Google Translate endpoint (no API key, works from the browser)
+// — the player can always edit the result afterward in the Vault's list
+// view (✏️ button, wired up above), since machine translation can be wrong
+// or miss context.
+const VOCAB_SELECTABLE_SELECTOR = ".story-en, .story-quote, .mission-text, .article-text, .mission-question";
+
+function initVocabSelectionCapture(){
+  document.addEventListener("mouseup", handleTextSelectionForVocab);
+  document.addEventListener("touchend", handleTextSelectionForVocab);
+  // Clicking anywhere else should dismiss the popup, not just another selection.
+  document.addEventListener("mousedown", (e) => {
+    if(!(e.target instanceof Element && e.target.closest("#vocab-select-popup"))) removeVocabSelectPopup();
+  });
+}
+
+function handleTextSelectionForVocab(e){
+  if(e.target instanceof Element && e.target.closest("#vocab-select-popup")) return;
+  setTimeout(() => {
+    const sel = window.getSelection();
+    const text = sel && sel.toString().trim().replace(/\s+/g, " ");
+    if(!text || text.length < 2){ removeVocabSelectPopup(); return; }
+
+    const anchorNode = sel.anchorNode;
+    const anchorEl = anchorNode && (anchorNode.nodeType === 3 ? anchorNode.parentElement : anchorNode);
+    const host = anchorEl ? anchorEl.closest(VOCAB_SELECTABLE_SELECTOR) : null;
+    if(!host){ removeVocabSelectPopup(); return; }
+
+    // Keep it to a word or short phrase — a whole sentence isn't a
+    // vocabulary item, and nothing stops someone from select-all'ing a
+    // whole paragraph by accident.
+    if(text.split(/\s+/).length > 8 || text.length > 60){ removeVocabSelectPopup(); return; }
+
+    const range = sel.getRangeAt(0);
+    const rect = range.getBoundingClientRect();
+    if(rect.width === 0 && rect.height === 0){ removeVocabSelectPopup(); return; }
+    const screenEl = host.closest(".screen");
+    showVocabSelectPopup(text, rect, screenEl ? screenEl.id : "");
+  }, 0);
+}
+
+function removeVocabSelectPopup(){
+  const existing = document.getElementById("vocab-select-popup");
+  if(existing) existing.remove();
+}
+
+function showVocabSelectPopup(text, rect, sourceScreenId){
+  removeVocabSelectPopup();
+  const btn = document.createElement("button");
+  btn.id = "vocab-select-popup";
+  btn.className = "vocab-select-popup";
+  btn.textContent = `➕ เก็บ "${text.length > 24 ? text.slice(0, 24) + "…" : text}"`;
+  document.body.appendChild(btn);
+  const top = rect.top + window.scrollY - btn.offsetHeight - 8;
+  const left = Math.min(
+    Math.max(8, rect.left + window.scrollX + rect.width / 2 - btn.offsetWidth / 2),
+    window.scrollX + document.documentElement.clientWidth - btn.offsetWidth - 8
+  );
+  btn.style.top = `${Math.max(8, top)}px`;
+  btn.style.left = `${left}px`;
+  btn.onclick = () => confirmVocabSelectSave(text, sourceScreenId);
+}
+
+async function confirmVocabSelectSave(text, sourceScreenId){
+  removeVocabSelectPopup();
+  window.getSelection().removeAllRanges();
+  if(vocabVaultHasWord(text)){
+    showVocabToast(`🎒 "${text}" มีอยู่ในคลังแล้ว`);
+    return;
+  }
+  showVocabToast("⏳ กำลังแปล...");
+  const th = await translateEnToThai(text);
+  addToVocabVault(
+    text,
+    th || "(ยังไม่มีคำแปล — แตะ ✏️ ในคลังคำศัพท์เพื่อพิมพ์เอง)",
+    sourceScreenTitleFor(sourceScreenId),
+    false
+  );
+  showVocabToast(`🎒 เก็บ "${text}" แล้ว`);
+}
+
+// Best-effort machine translation, no API key — just a starting guess the
+// player can always correct via the vault's ✏️ edit button, since neither
+// source has any idea of context.
+//
+// translate.googleapis.com (client=gtx) is the commonly-referenced
+// "unofficial Google Translate" endpoint, but it does NOT send
+// Access-Control-Allow-Origin, so a browser blocks it outright when called
+// from an ordinary web page (confirmed while building this — not a network
+// issue, a same-origin-policy one, so it would fail identically once this
+// is live on GitHub Pages). clients5.google.com's dict-chrome-ex endpoint
+// (what Chrome's own built-in page-translate feature calls) does allow
+// cross-origin requests, so it's tried first; MyMemory's public REST API
+// (explicitly CORS-enabled, no key) is the fallback if that ever changes or
+// rate-limits.
+async function translateEnToThai(text){
+  const viaGoogle = await translateViaGoogleClients5(text);
+  if(viaGoogle) return viaGoogle;
+  return translateViaMyMemory(text);
+}
+
+async function translateViaGoogleClients5(text){
+  try {
+    const url = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=th&q=${encodeURIComponent(text)}`;
+    const res = await fetch(url);
+    if(!res.ok) return "";
+    const data = await res.json();
+    const first = Array.isArray(data) ? data[0] : null;
+    if(Array.isArray(first)) return first.join("").trim();
+    if(typeof first === "string") return first.trim();
+    return "";
+  } catch(e){
+    console.warn("translateViaGoogleClients5 failed:", e);
+    return "";
+  }
+}
+
+async function translateViaMyMemory(text){
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|th`;
+    const res = await fetch(url);
+    if(!res.ok) return "";
+    const data = await res.json();
+    return (data && data.responseData && data.responseData.translatedText || "").trim();
+  } catch(e){
+    console.warn("translateViaMyMemory failed:", e);
+    return "";
+  }
+}
+
+function sourceScreenTitleFor(screenId){
+  if(!screenId) return "เลือกเอง";
+  if(screenId === "screen-rollcall" || screenId.startsWith("stage-")) return `${currentTier} EP${currentEpisode}`;
+  const match = EPISODE_INTRO_SCREEN_IDS.includes(screenId) || EPISODE_OUTRO_SCREEN_IDS.includes(screenId);
+  if(match) return `${currentTier} EP${currentEpisode}`;
+  return screenId.replace(/^screen-/, "");
+}
+
+let vocabToastTimer = null;
+function showVocabToast(msg){
+  let toast = document.getElementById("vocab-toast");
+  if(!toast){
+    toast = document.createElement("div");
+    toast.id = "vocab-toast";
+    toast.className = "vocab-toast";
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.classList.add("show");
+  clearTimeout(vocabToastTimer);
+  vocabToastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
 }
 
 // Pulls every quiz question and match situation out of every episode this
@@ -4745,3 +4946,4 @@ document.addEventListener("keydown", (e) => {
 });
 
 document.addEventListener("DOMContentLoaded", initSupabaseAuth);
+document.addEventListener("DOMContentLoaded", initVocabSelectionCapture);

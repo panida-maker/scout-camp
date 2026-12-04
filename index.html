@@ -35,6 +35,9 @@
 <button class="vocab-vault-float-btn" id="vocab-vault-float-btn" style="display:none;" onclick="openVocabVaultFromAnywhere()">
   🎒 คลังคำศัพท์<span class="vocab-vault-count-badge" id="vocab-vault-count-badge" style="display:none;"></span>
 </button>
+<!-- Always-reachable "My Character" button — lets a player who already has
+     progress create or edit their character without restarting the game. -->
+<button class="character-float-btn" id="character-float-btn" style="display:none;" onclick="openCharacterCreatorFromAnywhere()">👤 ตัวละครของฉัน</button>
 
 <div id="app">
 
@@ -128,6 +131,63 @@
 
       <div class="consent-actions">
         <button class="btn-primary" onclick="submitProfile()">เริ่มเล่น / START</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHARACTER CREATOR (Phase 2.2 prototype — layer images under
+       images/character/ are PLACEHOLDERS, not final art) -->
+  <section class="screen" id="screen-character-creator">
+    <h2 class="section-title">สร้างตัวละครของคุณ<br><span class="en">Create Your Character</span></h2>
+    <p class="section-desc">เลือกหน้าตาตัวละครที่จะใช้ตลอดการเล่น แก้ไขทีหลังได้เสมอ</p>
+    <button class="btn-skip" id="cc-close-btn" style="display:none;" onclick="closeCharacterCreatorWithoutSaving()">✕ ปิด / CLOSE</button>
+
+    <div class="cc-layout">
+      <div class="cc-preview-panel">
+        <div class="cc-preview-stage" id="cc-preview-stage"></div>
+      </div>
+
+      <div class="cc-options-panel">
+        <div class="cc-option-group">
+          <label>เพศ / Gender</label>
+          <div class="cc-chip-row" id="cc-gender-options"></div>
+        </div>
+        <div class="cc-option-group">
+          <label>ทรงผม / Hairstyle</label>
+          <div class="cc-chip-row" id="cc-hairstyle-options"></div>
+        </div>
+        <div class="cc-option-group">
+          <label>สีผม / Hair Color</label>
+          <div class="cc-chip-row" id="cc-haircolor-options"></div>
+        </div>
+        <div class="cc-option-group">
+          <label>ชุด / Outfit</label>
+          <div class="cc-chip-row" id="cc-outfit-options"></div>
+        </div>
+        <div class="cc-option-group">
+          <label>อุปกรณ์เสริม / Accessories</label>
+          <div class="cc-chip-row" id="cc-accessory-options"></div>
+        </div>
+        <div class="cc-option-group">
+          <label for="cc-name-input">ชื่อตัวละคร / Character Name</label>
+          <input type="text" id="cc-name-input" maxlength="16" oninput="onCharacterNameInput(this.value)">
+        </div>
+
+        <div class="cc-actions">
+          <button class="btn-secondary" onclick="randomizeCharacterDraft()">🎲 สุ่ม / Random</button>
+          <button class="btn-primary" onclick="confirmCharacterDraft()">ยืนยัน / Confirm ✔</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Multi-tab save-conflict dialog — hidden unless a conflict is detected at Confirm -->
+    <div class="cc-conflict-dialog" id="cc-conflict-dialog" style="display:none;">
+      <div class="cc-conflict-box">
+        <p>ตรวจพบว่ามีการแก้ไขตัวละครนี้จากแท็บอื่นไปแล้ว คุณต้องการ...</p>
+        <div class="cc-conflict-actions">
+          <button class="btn-secondary" onclick="resolveCharacterConflict('loadLatest')">โหลดข้อมูลล่าสุด</button>
+          <button class="btn-primary" onclick="resolveCharacterConflict('keepMine')">ยืนยันบันทึกทับด้วยของฉัน</button>
+        </div>
       </div>
     </div>
   </section>
@@ -578,6 +638,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="character-creator.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

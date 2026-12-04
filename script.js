@@ -1949,7 +1949,14 @@ function submitProfile(){
     return;
   }
   playerProfile = { nickname, gradeLevel };
-  goTo("screen-intro-video");
+  // New players (no saved character for this account yet) go through the
+  // Character Creator first; players who already created one skip straight
+  // to the intro video, same as before this feature existed.
+  if(!playerCharacter){
+    enterCharacterCreatorMainFlow();
+  } else {
+    goTo("screen-intro-video");
+  }
 }
 
 function researchBuildPayload(){
@@ -2044,6 +2051,8 @@ function goTo(screenId, opts){
   if(petShopBtn) petShopBtn.style.display = PET_SHOP_BUTTON_SCREENS.includes(screenId) ? "inline-flex" : "none";
   const vocabVaultBtn = document.getElementById("vocab-vault-float-btn");
   if(vocabVaultBtn) vocabVaultBtn.style.display = PET_SHOP_BUTTON_SCREENS.includes(screenId) ? "inline-flex" : "none";
+  const characterBtn = document.getElementById("character-float-btn");
+  if(characterBtn) characterBtn.style.display = PET_SHOP_BUTTON_SCREENS.includes(screenId) ? "inline-flex" : "none";
 
   if(screenId === "screen-intro-video") playIntroVideo();
   if(screenId === "screen-avatar") renderAvatarScreen();
@@ -2099,6 +2108,7 @@ function goTo(screenId, opts){
   if(screenId === "screen-boss-select"){ renderBossSelectScreen(); renderBossPetSelectGrid(); }
   if(screenId === "screen-pet-gacha") renderPetGachaScreen();
   if(screenId === "screen-vocab-vault") renderVocabVaultScreen();
+  if(screenId === "screen-character-creator") renderCharacterCreatorScreen();
   if(screenId === "screen-boss-fight") startBossFight();
   if(screenId === "screen-boss-victory") launchFireworks();
   if(screenId === "screen-ep5-challenge") renderEp5ChallengeScreen();
@@ -2125,6 +2135,8 @@ function reactivateScreen(screenId){
   if(petShopBtn) petShopBtn.style.display = PET_SHOP_BUTTON_SCREENS.includes(screenId) ? "inline-flex" : "none";
   const vocabVaultBtn = document.getElementById("vocab-vault-float-btn");
   if(vocabVaultBtn) vocabVaultBtn.style.display = PET_SHOP_BUTTON_SCREENS.includes(screenId) ? "inline-flex" : "none";
+  const characterBtn = document.getElementById("character-float-btn");
+  if(characterBtn) characterBtn.style.display = PET_SHOP_BUTTON_SCREENS.includes(screenId) ? "inline-flex" : "none";
   if(MUSIC_SCREENS.includes(screenId)) startBgMusic(); else stopBgMusic();
   researchTrackScreenEnter(screenId);
 }
@@ -2181,14 +2193,17 @@ function playIntroVideo(){
   const v = document.getElementById("intro-video");
   if(!v) return;
   v.currentTime = 0;
-  v.onended = () => goTo("screen-avatar");
+  // Character Creator replaces the old Emoji Avatar step in the main flow —
+  // screen-avatar/AVATARS/renderAvatarScreen() are kept in the codebase as a
+  // fallback (per approved design) but are no longer part of this path.
+  v.onended = () => goTo("screen-placement");
   v.play().catch(() => { /* autoplay with sound blocked — SKIP button still works */ });
 }
 
 function skipIntroVideo(){
   const v = document.getElementById("intro-video");
   if(v) v.pause();
-  goTo("screen-avatar");
+  goTo("screen-placement");
 }
 
 // ================= AVATAR SELECT =================
@@ -4543,6 +4558,7 @@ function onLoggedIn(user){
     goTo("screen-title");
     loadProgressFromSupabase();
     loadVocabVault();
+    loadCharacterForCurrentUser();
   }
 }
 
@@ -4550,6 +4566,7 @@ function onLoggedOut(){
   currentUser = null;
   vocabVault = [];
   refreshVocabVaultFloatBadge();
+  clearCharacterState();
   const loggedInBox = document.getElementById("auth-bar-logged-in");
   if(loggedInBox) loggedInBox.style.display = "none";
   // No guest play — logging out (or never having logged in) always means
@@ -4705,6 +4722,8 @@ function cancelLogout(){
   if(petShopBtn) petShopBtn.style.display = PET_SHOP_BUTTON_SCREENS.includes(target) ? "inline-flex" : "none";
   const vocabVaultBtn = document.getElementById("vocab-vault-float-btn");
   if(vocabVaultBtn) vocabVaultBtn.style.display = PET_SHOP_BUTTON_SCREENS.includes(target) ? "inline-flex" : "none";
+  const characterBtn = document.getElementById("character-float-btn");
+  if(characterBtn) characterBtn.style.display = PET_SHOP_BUTTON_SCREENS.includes(target) ? "inline-flex" : "none";
   if(MUSIC_SCREENS.includes(target)) startBgMusic(); else stopBgMusic();
   researchTrackScreenEnter(target);
 }

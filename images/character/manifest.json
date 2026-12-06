@@ -1,0 +1,709 @@
+{
+ "version": 1,
+ "canvas": {
+  "w": 640,
+  "h": 1200
+ },
+ "avatarPath": "avatars/{gender}/{hair}/skin{skin}_{hairColor}.webp",
+ "genders": [
+  {
+   "id": "male",
+   "th": "ชาย",
+   "en": "Male"
+  },
+  {
+   "id": "female",
+   "th": "หญิง",
+   "en": "Female"
+  }
+ ],
+ "hairstyles": {
+  "female": [
+   {
+    "id": "bob",
+    "th": "ผมบ็อบ",
+    "en": "Bob"
+   },
+   {
+    "id": "long",
+    "th": "ผมยาวตรง",
+    "en": "Long straight"
+   },
+   {
+    "id": "ponytail",
+    "th": "ผมหางม้า",
+    "en": "Ponytail"
+   },
+   {
+    "id": "braids",
+    "th": "ผมเปียคู่",
+    "en": "Twin braids"
+   },
+   {
+    "id": "bun",
+    "th": "ผมมวย",
+    "en": "Bun"
+   },
+   {
+    "id": "pixie",
+    "th": "ผมสั้นพิกซี่",
+    "en": "Pixie cut"
+   }
+  ],
+  "male": [
+   {
+    "id": "short",
+    "th": "ผมสั้นรองทรง",
+    "en": "Short"
+   },
+   {
+    "id": "buzz",
+    "th": "ผมเกรียน",
+    "en": "Buzz cut"
+   },
+   {
+    "id": "sidepart",
+    "th": "ผมแสกข้าง",
+    "en": "Side part"
+   },
+   {
+    "id": "curtain",
+    "th": "ผมแสกกลาง",
+    "en": "Curtain"
+   },
+   {
+    "id": "spiky",
+    "th": "ผมชี้",
+    "en": "Spiky"
+   },
+   {
+    "id": "wavy",
+    "th": "ผมหยักศก",
+    "en": "Wavy"
+   }
+  ]
+ },
+ "hairColors": [
+  {
+   "id": "black",
+   "th": "ดำ",
+   "en": "Black",
+   "swatch": "#221a1a"
+  },
+  {
+   "id": "darkbrown",
+   "th": "น้ำตาลเข้ม",
+   "en": "Dark brown",
+   "swatch": "#4a2c1e"
+  },
+  {
+   "id": "brown",
+   "th": "น้ำตาล",
+   "en": "Brown",
+   "swatch": "#8c5c3a"
+  }
+ ],
+ "skinTones": [
+  {
+   "id": 1,
+   "th": "ขาว",
+   "en": "Fair",
+   "swatch": "#fad6ba"
+  },
+  {
+   "id": 2,
+   "th": "ขาวเหลือง",
+   "en": "Light",
+   "swatch": "#f1ba94"
+  },
+  {
+   "id": 3,
+   "th": "สองสี",
+   "en": "Medium",
+   "swatch": "#e8986e"
+  },
+  {
+   "id": 4,
+   "th": "ผิวแทน",
+   "en": "Tan",
+   "swatch": "#c47a50"
+  },
+  {
+   "id": 5,
+   "th": "ผิวเข้ม",
+   "en": "Deep",
+   "swatch": "#804e34"
+  }
+ ],
+ "outfits": [
+  {
+   "id": "scout",
+   "th": "เครื่องแบบลูกเสือ",
+   "en": "Scout uniform",
+   "icon": "items/icon_uniform.webp"
+  }
+ ],
+ "accessories": [
+  {
+   "id": "beret",
+   "th": "หมวกเบเรต์",
+   "en": "Beret",
+   "icon": "items/icon_beret.webp",
+   "default": true
+  },
+  {
+   "id": "backpack",
+   "th": "กระเป๋าเป้",
+   "en": "Backpack",
+   "icon": "items/icon_backpack.webp",
+   "default": false,
+   "with": [
+    "straps"
+   ]
+  },
+  {
+   "id": "compass",
+   "th": "เข็มทิศ",
+   "en": "Compass",
+   "icon": "items/icon_compass.webp",
+   "default": false
+  },
+  {
+   "id": "lantern",
+   "th": "ตะเกียง",
+   "en": "Lantern",
+   "icon": "items/icon_lantern.webp",
+   "default": false
+  }
+ ],
+ "layers": {
+  "female/bob": {
+   "backpack": {
+    "src": "items/backpack.webp",
+    "x": 191,
+    "y": 238,
+    "w": 262,
+    "h": 306,
+    "z": -1
+   },
+   "straps": {
+    "src": "items/straps_female.webp",
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 1200,
+    "z": 1
+   },
+   "compass": {
+    "src": "items/compass.webp",
+    "x": 223,
+    "y": 478,
+    "w": 74,
+    "h": 115,
+    "z": 2
+   },
+   "lantern": {
+    "src": "items/lantern.webp",
+    "x": 392,
+    "y": 632,
+    "w": 118,
+    "h": 254,
+    "z": 3
+   },
+   "beret": {
+    "src": "items/beret_worn_female.webp",
+    "x": 230,
+    "y": 87,
+    "w": 167,
+    "h": 108,
+    "z": 4
+   }
+  },
+  "female/braids": {
+   "backpack": {
+    "src": "items/backpack.webp",
+    "x": 191,
+    "y": 238,
+    "w": 262,
+    "h": 306,
+    "z": -1
+   },
+   "straps": {
+    "src": "items/straps_female.webp",
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 1200,
+    "z": 1
+   },
+   "compass": {
+    "src": "items/compass.webp",
+    "x": 223,
+    "y": 478,
+    "w": 74,
+    "h": 115,
+    "z": 2
+   },
+   "lantern": {
+    "src": "items/lantern.webp",
+    "x": 392,
+    "y": 632,
+    "w": 118,
+    "h": 254,
+    "z": 3
+   },
+   "beret": {
+    "src": "items/beret_worn_female.webp",
+    "x": 233,
+    "y": 92,
+    "w": 162,
+    "h": 105,
+    "z": 4
+   }
+  },
+  "female/bun": {
+   "backpack": {
+    "src": "items/backpack.webp",
+    "x": 191,
+    "y": 238,
+    "w": 262,
+    "h": 306,
+    "z": -1
+   },
+   "straps": {
+    "src": "items/straps_female.webp",
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 1200,
+    "z": 1
+   },
+   "compass": {
+    "src": "items/compass.webp",
+    "x": 223,
+    "y": 478,
+    "w": 74,
+    "h": 115,
+    "z": 2
+   },
+   "lantern": {
+    "src": "items/lantern.webp",
+    "x": 392,
+    "y": 632,
+    "w": 118,
+    "h": 254,
+    "z": 3
+   },
+   "beret": {
+    "src": "items/beret_worn_female.webp",
+    "x": 229,
+    "y": 78,
+    "w": 174,
+    "h": 113,
+    "z": 4
+   }
+  },
+  "female/long": {
+   "backpack": {
+    "src": "items/backpack.webp",
+    "x": 191,
+    "y": 238,
+    "w": 262,
+    "h": 306,
+    "z": -1
+   },
+   "straps": {
+    "src": "items/straps_female.webp",
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 1200,
+    "z": 1
+   },
+   "compass": {
+    "src": "items/compass.webp",
+    "x": 223,
+    "y": 478,
+    "w": 74,
+    "h": 115,
+    "z": 2
+   },
+   "lantern": {
+    "src": "items/lantern.webp",
+    "x": 392,
+    "y": 632,
+    "w": 118,
+    "h": 254,
+    "z": 3
+   },
+   "beret": {
+    "src": "items/beret_worn_female.webp",
+    "x": 232,
+    "y": 89,
+    "w": 164,
+    "h": 106,
+    "z": 4
+   }
+  },
+  "female/pixie": {
+   "backpack": {
+    "src": "items/backpack.webp",
+    "x": 191,
+    "y": 238,
+    "w": 262,
+    "h": 306,
+    "z": -1
+   },
+   "straps": {
+    "src": "items/straps_female.webp",
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 1200,
+    "z": 1
+   },
+   "compass": {
+    "src": "items/compass.webp",
+    "x": 223,
+    "y": 478,
+    "w": 74,
+    "h": 115,
+    "z": 2
+   },
+   "lantern": {
+    "src": "items/lantern.webp",
+    "x": 392,
+    "y": 632,
+    "w": 118,
+    "h": 254,
+    "z": 3
+   },
+   "beret": {
+    "src": "items/beret_worn_female.webp",
+    "x": 234,
+    "y": 95,
+    "w": 160,
+    "h": 103,
+    "z": 4
+   }
+  },
+  "female/ponytail": {
+   "backpack": {
+    "src": "items/backpack.webp",
+    "x": 191,
+    "y": 238,
+    "w": 262,
+    "h": 306,
+    "z": -1
+   },
+   "straps": {
+    "src": "items/straps_female.webp",
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 1200,
+    "z": 1
+   },
+   "compass": {
+    "src": "items/compass.webp",
+    "x": 223,
+    "y": 478,
+    "w": 74,
+    "h": 115,
+    "z": 2
+   },
+   "lantern": {
+    "src": "items/lantern.webp",
+    "x": 392,
+    "y": 632,
+    "w": 118,
+    "h": 254,
+    "z": 3
+   },
+   "beret": {
+    "src": "items/beret_worn_female.webp",
+    "x": 231,
+    "y": 83,
+    "w": 170,
+    "h": 110,
+    "z": 4
+   }
+  },
+  "male/short": {
+   "backpack": {
+    "src": "items/backpack.webp",
+    "x": 191,
+    "y": 238,
+    "w": 262,
+    "h": 306,
+    "z": -1
+   },
+   "straps": {
+    "src": "items/straps_male.webp",
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 1200,
+    "z": 1
+   },
+   "compass": {
+    "src": "items/compass.webp",
+    "x": 223,
+    "y": 498,
+    "w": 74,
+    "h": 115,
+    "z": 2
+   },
+   "lantern": {
+    "src": "items/lantern.webp",
+    "x": 396,
+    "y": 646,
+    "w": 118,
+    "h": 254,
+    "z": 3
+   },
+   "beret": {
+    "src": "items/beret_worn_male.webp",
+    "x": 237,
+    "y": 90,
+    "w": 154,
+    "h": 98,
+    "z": 4
+   }
+  },
+  "male/buzz": {
+   "backpack": {
+    "src": "items/backpack.webp",
+    "x": 191,
+    "y": 238,
+    "w": 262,
+    "h": 306,
+    "z": -1
+   },
+   "straps": {
+    "src": "items/straps_male.webp",
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 1200,
+    "z": 1
+   },
+   "compass": {
+    "src": "items/compass.webp",
+    "x": 223,
+    "y": 498,
+    "w": 74,
+    "h": 115,
+    "z": 2
+   },
+   "lantern": {
+    "src": "items/lantern.webp",
+    "x": 396,
+    "y": 646,
+    "w": 118,
+    "h": 254,
+    "z": 3
+   },
+   "beret": {
+    "src": "items/beret_worn_male.webp",
+    "x": 240,
+    "y": 99,
+    "w": 146,
+    "h": 93,
+    "z": 4
+   }
+  },
+  "male/curtain": {
+   "backpack": {
+    "src": "items/backpack.webp",
+    "x": 191,
+    "y": 238,
+    "w": 262,
+    "h": 306,
+    "z": -1
+   },
+   "straps": {
+    "src": "items/straps_male.webp",
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 1200,
+    "z": 1
+   },
+   "compass": {
+    "src": "items/compass.webp",
+    "x": 223,
+    "y": 498,
+    "w": 74,
+    "h": 115,
+    "z": 2
+   },
+   "lantern": {
+    "src": "items/lantern.webp",
+    "x": 396,
+    "y": 646,
+    "w": 118,
+    "h": 254,
+    "z": 3
+   },
+   "beret": {
+    "src": "items/beret_worn_male.webp",
+    "x": 237,
+    "y": 90,
+    "w": 154,
+    "h": 98,
+    "z": 4
+   }
+  },
+  "male/sidepart": {
+   "backpack": {
+    "src": "items/backpack.webp",
+    "x": 191,
+    "y": 238,
+    "w": 262,
+    "h": 306,
+    "z": -1
+   },
+   "straps": {
+    "src": "items/straps_male.webp",
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 1200,
+    "z": 1
+   },
+   "compass": {
+    "src": "items/compass.webp",
+    "x": 223,
+    "y": 498,
+    "w": 74,
+    "h": 115,
+    "z": 2
+   },
+   "lantern": {
+    "src": "items/lantern.webp",
+    "x": 396,
+    "y": 646,
+    "w": 118,
+    "h": 254,
+    "z": 3
+   },
+   "beret": {
+    "src": "items/beret_worn_male.webp",
+    "x": 237,
+    "y": 90,
+    "w": 154,
+    "h": 98,
+    "z": 4
+   }
+  },
+  "male/spiky": {
+   "backpack": {
+    "src": "items/backpack.webp",
+    "x": 191,
+    "y": 238,
+    "w": 262,
+    "h": 306,
+    "z": -1
+   },
+   "straps": {
+    "src": "items/straps_male.webp",
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 1200,
+    "z": 1
+   },
+   "compass": {
+    "src": "items/compass.webp",
+    "x": 223,
+    "y": 498,
+    "w": 74,
+    "h": 115,
+    "z": 2
+   },
+   "lantern": {
+    "src": "items/lantern.webp",
+    "x": 396,
+    "y": 646,
+    "w": 118,
+    "h": 254,
+    "z": 3
+   },
+   "beret": {
+    "src": "items/beret_worn_male.webp",
+    "x": 234,
+    "y": 79,
+    "w": 165,
+    "h": 105,
+    "z": 4
+   }
+  },
+  "male/wavy": {
+   "backpack": {
+    "src": "items/backpack.webp",
+    "x": 191,
+    "y": 238,
+    "w": 262,
+    "h": 306,
+    "z": -1
+   },
+   "straps": {
+    "src": "items/straps_male.webp",
+    "x": 0,
+    "y": 0,
+    "w": 640,
+    "h": 1200,
+    "z": 1
+   },
+   "compass": {
+    "src": "items/compass.webp",
+    "x": 223,
+    "y": 498,
+    "w": 74,
+    "h": 115,
+    "z": 2
+   },
+   "lantern": {
+    "src": "items/lantern.webp",
+    "x": 396,
+    "y": 646,
+    "w": 118,
+    "h": 254,
+    "z": 3
+   },
+   "beret": {
+    "src": "items/beret_worn_male.webp",
+    "x": 234,
+    "y": 84,
+    "w": 160,
+    "h": 102,
+    "z": 4
+   }
+  }
+ },
+ "ui": {
+  "arrow_left": "ui/arrow_left.webp",
+  "arrow_right": "ui/arrow_right.webp",
+  "banner": "ui/banner.webp",
+  "btn_confirm": "ui/btn_confirm.webp",
+  "btn_round": "ui/btn_round.webp",
+  "panel": "ui/panel.webp",
+  "slot_round": "ui/slot_round.webp",
+  "slot_square": "ui/slot_square.webp",
+  "tab": "ui/tab.webp",
+  "tab_active": "ui/tab_active.webp"
+ },
+ "background": "bg/camp.webp",
+ "default": {
+  "gender": "male",
+  "hair": "short",
+  "hairColor": "black",
+  "skin": 3,
+  "outfit": "scout",
+  "accessories": [
+   "beret"
+  ],
+  "name": ""
+ }
+}

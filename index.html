@@ -161,9 +161,13 @@
           <div class="cc-chip-row" id="cc-haircolor-options"></div>
         </div>
         <div class="cc-option-group">
-          <label>ชุด / Outfit</label>
-          <div class="cc-chip-row" id="cc-outfit-options"></div>
+          <label>สีผิว / Skin Tone</label>
+          <div class="cc-chip-row" id="cc-skintone-options"></div>
         </div>
+        <!-- Outfit is fixed to the one scout uniform for now (the asset kit
+             ships only this one) — no selector shown. `outfit` still lives
+             in the saved data so a second outfit can be added later without
+             a schema change. -->
         <div class="cc-option-group">
           <label>อุปกรณ์เสริม / Accessories</label>
           <div class="cc-chip-row" id="cc-accessory-options"></div>
@@ -638,6 +642,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<!-- Scout Avatar Kit (real character art, provided by the teaching advisor) -->
+<script src="manifest.js"></script>
+<script src="scout-avatar.js"></script>
 <script src="character-creator.js"></script>
 <script src="script.js"></script>
 </body>

@@ -879,7 +879,11 @@ html,body{margin:0;padding:0;height:100%;background:radial-gradient(ellipse at 5
    A tablet breakpoint switches to a side-by-side layout. */
 .cc-layout{display:flex;flex-direction:column;gap:18px;width:100%;}
 .cc-preview-panel{display:flex;justify-content:center;}
-.cc-preview-stage{position:relative;width:260px;height:390px;background:rgba(0,0,0,.25);
+/* Real character art is a 640x1200 canvas (set by the advisor's manifest.json) —
+   aspect-ratio (not a fixed height) keeps every breakpoint correct without
+   stretching the art. ScoutAvatar.render() positions its own <img> layers
+   with inline styles, so .cc-layer below is unused by it but harmless. */
+.cc-preview-stage{position:relative;width:260px;aspect-ratio:640/1200;background:rgba(0,0,0,.25);
   border:1px solid rgba(232,194,103,.25);border-radius:14px;overflow:hidden;}
 .cc-layer{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;pointer-events:none;}
 
@@ -892,6 +896,8 @@ html,body{margin:0;padding:0;height:100%;background:radial-gradient(ellipse at 5
 .cc-chip{background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.14);border-radius:20px;
   color:#cfd8e0;font-weight:700;font-size:.76rem;padding:7px 14px;cursor:pointer;transition:.15s;}
 .cc-chip.selected{background:rgba(255,123,61,.16);border-color:var(--ember);color:var(--ember);}
+.cc-chip-icon{display:inline-flex;align-items:center;gap:6px;padding:6px 14px 6px 6px;}
+.cc-chip-icon-img{width:26px;height:26px;object-fit:contain;border-radius:6px;background:rgba(255,255,255,.08);}
 .cc-swatch{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.25);
   cursor:pointer;transition:.15s;}
 .cc-swatch.selected{border-color:var(--ember);box-shadow:0 0 0 2px rgba(255,123,61,.4);}
@@ -919,6 +925,6 @@ html,body{margin:0;padding:0;height:100%;background:radial-gradient(ellipse at 5
 @media (min-width:901px){
   .cc-layout{flex-direction:row;align-items:flex-start;gap:28px;}
   .cc-preview-panel{flex:0 0 300px;}
-  .cc-preview-stage{width:300px;height:450px;}
+  .cc-preview-stage{width:300px;}
   .cc-options-panel{flex:1;}
 }

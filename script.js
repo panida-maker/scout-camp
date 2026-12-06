@@ -1868,10 +1868,11 @@ let totalGoldCoins = 0;   // = rounded missionScore once the mission is complete
 let hintUsedMap = {};     // key -> true once a hint has been revealed
 let scoreSaved = false;
 let lastSavedEntry = null;
-// Identifies "this playthrough" for the leaderboard: saveToLeaderboard()
-// replaces this run's existing row instead of adding a new one each time
-// the player saves again after a later episode, so one playthrough = one
-// combined row (reset alongside scoreSaved/lastSavedEntry below).
+// No longer used by the leaderboard (which now upserts one Supabase row
+// per logged-in user_id instead of per-playthrough-runId — see
+// saveToLeaderboard() below). Left declared, and still reset alongside
+// scoreSaved/lastSavedEntry at every site below, purely so none of those
+// reset call sites need touching; safe to delete once nothing reads it.
 let currentRunId = null;
 let readingSupportUsed = {}; // passageKey -> { vocab:bool, hint:bool } — gates Thai Support
 let checkpointPassed = {};   // screenId -> bool
@@ -4409,75 +4410,104 @@ function renderEndingScreen(){
   `;
 }
 
-// ================= LEADERBOARD (localStorage — nickname/avatar only) =================
+// ================= LEADERBOARD (shared — Supabase table, see supabase/leaderboard.sql) =================
 // The SAVE SCORE box appears again on every episode's ending screen (so a
 // player can save without waiting for the whole course to finish), and
 // totalGoldCoins is already the running average across every episode
 // played so far — so one playthrough should end up as ONE leaderboard row
-// that gets updated in place, not a new row per episode. currentRunId
-// identifies "this playthrough" for that purpose.
+// that gets updated in place, not a new row per episode. Now that this
+// table is shared across every player's device (not per-browser
+// localStorage), "one row per playthrough" is simply "one row per
+// user_id" — login is mandatory to play (see screen-login), so
+// currentUser is always set here, and upserting on user_id naturally
+// replaces this player's previous save instead of adding a duplicate row.
 function saveToLeaderboard(){
-  const nicknameInput = document.getElementById("nickname-input");
-  let nickname = (nicknameInput ? nicknameInput.value : "").trim();
-  if(!nickname) nickname = (lastSavedEntry && lastSavedEntry.nickname) || ("Scout" + Math.floor(Math.random() * 900 + 100));
-  if(!currentRunId) currentRunId = `run_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-
-  const entry = {
-    runId: currentRunId,
-    nickname: nickname.slice(0, 16),
-    avatar: selectedAvatar ? selectedAvatar.emoji : "🏕️",
-    score: totalGoldCoins,
-    tier: currentTier,
-    date: Date.now()
-  };
-
-  let board = [];
-  try { board = JSON.parse(localStorage.getItem("scoutLeaderboard") || "[]"); } catch(e) { board = []; }
-  const existingIdx = board.findIndex(e => e.runId === currentRunId);
-  if(existingIdx !== -1) board[existingIdx] = entry;
-  else board.push(entry);
-  board.sort((a,b) => b.score - a.score);
-  board = board.slice(0, 50);
-  try { localStorage.setItem("scoutLeaderboard", JSON.stringify(board)); } catch(e) { /* storage unavailable — ignore */ }
-
-  scoreSaved = true;
-  lastSavedEntry = entry;
-  document.getElementById("leaderboard-save-box").innerHTML = `<p class="saved-note">✅ บันทึกคะแนนแล้ว</p>`;
-}
-
-function renderLeaderboardScreen(){
-  let board = [];
-  try { board = JSON.parse(localStorage.getItem("scoutLeaderboard") || "[]"); } catch(e) { board = []; }
-  board.sort((a,b) => b.score - a.score);
-
-  const listEl = document.getElementById("leaderboard-list");
-  if(board.length === 0){
-    listEl.innerHTML = `<p class="empty-note">ยังไม่มีคะแนนบันทึกไว้ — เล่นให้จบแล้วบันทึกคะแนนดูสิ!</p>`;
+  const box = document.getElementById("leaderboard-save-box");
+  if(!sb || !currentUser){
+    // Shouldn't happen in practice (login is mandatory before any mission
+    // can be played), but fail safely rather than silently losing the
+    // player's score if it ever does.
+    if(box) box.innerHTML = `<p class="saved-note">⚠️ ต้องเข้าสู่ระบบก่อนจึงจะบันทึกคะแนนได้</p>`;
     return;
   }
 
-  const top10 = board.slice(0, 10);
-  let html = top10.map((e, i) => `
-    <div class="leaderboard-row${lastSavedEntry && e.runId === lastSavedEntry.runId ? " me" : ""}">
-      <span class="lb-rank">#${i + 1}</span>
-      <span class="lb-avatar">${e.avatar}</span>
-      <span class="lb-name">${escapeHtml(e.nickname)}</span>
-      <span class="lb-score">${e.score} 💰</span>
-    </div>`).join("");
+  const nicknameInput = document.getElementById("nickname-input");
+  let nickname = (nicknameInput ? nicknameInput.value : "").trim();
+  if(!nickname) nickname = (lastSavedEntry && lastSavedEntry.nickname) || ("Scout" + Math.floor(Math.random() * 900 + 100));
 
-  if(lastSavedEntry){
-    const myRank = board.findIndex(e => e.runId === lastSavedEntry.runId) + 1;
-    if(myRank > 10){
-      html += `
-      <div class="leaderboard-row me lb-own-rank">
-        <span class="lb-rank">#${myRank}</span>
-        <span class="lb-avatar">${lastSavedEntry.avatar}</span>
-        <span class="lb-name">${escapeHtml(lastSavedEntry.nickname)} (คุณ)</span>
-        <span class="lb-score">${lastSavedEntry.score} 💰</span>
-      </div>`;
+  const entry = {
+    user_id: currentUser.id,
+    nickname: nickname.slice(0, 16),
+    avatar: selectedAvatar ? selectedAvatar.emoji : "🏕️",
+    score: Math.round(totalGoldCoins || 0),
+    tier: currentTier,
+    updated_at: new Date().toISOString()
+  };
+
+  sb.from("leaderboard").upsert(entry).then(({ error }) => {
+    if(error){
+      console.warn("saveToLeaderboard failed:", error);
+      if(box) box.innerHTML = `<p class="saved-note">⚠️ บันทึกคะแนนไม่สำเร็จ ลองใหม่อีกครั้ง</p>`;
+      return;
     }
+    scoreSaved = true;
+    lastSavedEntry = entry;
+    if(box) box.innerHTML = `<p class="saved-note">✅ บันทึกคะแนนแล้ว</p>`;
+  });
+}
+
+function renderLeaderboardScreen(){
+  const listEl = document.getElementById("leaderboard-list");
+  if(!listEl) return;
+  listEl.innerHTML = `<p class="empty-note">กำลังโหลดคะแนน...</p>`;
+
+  if(!sb){
+    listEl.innerHTML = `<p class="empty-note">ไม่สามารถโหลด Leaderboard ได้ในขณะนี้</p>`;
+    return;
   }
-  listEl.innerHTML = html;
+
+  sb.from("leaderboard").select("*").order("score", { ascending: false }).limit(50)
+    .then(({ data, error }) => {
+      // The player may have navigated away from screen-leaderboard before
+      // this resolved — don't overwrite whatever's on screen now.
+      if(document.getElementById("screen-leaderboard") && !document.getElementById("screen-leaderboard").classList.contains("active")) return;
+      if(error){
+        console.warn("renderLeaderboardScreen failed:", error);
+        listEl.innerHTML = `<p class="empty-note">โหลด Leaderboard ไม่สำเร็จ ลองใหม่อีกครั้ง</p>`;
+        return;
+      }
+
+      const board = data || [];
+      if(board.length === 0){
+        listEl.innerHTML = `<p class="empty-note">ยังไม่มีคะแนนบันทึกไว้ — เล่นให้จบแล้วบันทึกคะแนนดูสิ!</p>`;
+        return;
+      }
+
+      const myId = currentUser && currentUser.id;
+      const top10 = board.slice(0, 10);
+      let html = top10.map((e, i) => `
+        <div class="leaderboard-row${myId && e.user_id === myId ? " me" : ""}">
+          <span class="lb-rank">#${i + 1}</span>
+          <span class="lb-avatar">${e.avatar}</span>
+          <span class="lb-name">${escapeHtml(e.nickname)}</span>
+          <span class="lb-score">${e.score} 💰</span>
+        </div>`).join("");
+
+      if(myId){
+        const myRank = board.findIndex(e => e.user_id === myId) + 1;
+        if(myRank > 10){
+          const mine = board[myRank - 1];
+          html += `
+          <div class="leaderboard-row me lb-own-rank">
+            <span class="lb-rank">#${myRank}</span>
+            <span class="lb-avatar">${mine.avatar}</span>
+            <span class="lb-name">${escapeHtml(mine.nickname)} (คุณ)</span>
+            <span class="lb-score">${mine.score} 💰</span>
+          </div>`;
+        }
+      }
+      listEl.innerHTML = html;
+    });
 }
 
 // ================= HELPERS =================
